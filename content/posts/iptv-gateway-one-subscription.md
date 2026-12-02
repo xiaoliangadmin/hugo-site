@@ -1,5 +1,5 @@
 ---
-title: "从抓包开始，把 IPTV 做成一条订阅地址：零基础实操指南"
+title: "从抓包开始，把 IPTV 做成一条订阅地址,支持直播及7天回看：零基础实操指南"
 date: 2026-12-02T06:50:00+08:00
 draft: false
 slug: "iptv-gateway-one-subscription"
