@@ -10,11 +10,7 @@ tags: ["Logicc", "AI 工具", "教程", "效率工具", "YouTube 课程"]
 ShowToc: true
 TocOpen: false
 comments: true
-cover:
-  image: "/images/covers/logicc-7-day-trial.jpg"
-  alt: "Logicc AI 7 天免费体验课程封面"
-  relative: false
-  hidden: false
+cover: "/images/covers/logicc-7-day-trial.jpg"
 ---
 
 想用更强的 AI 模型，又不想一上来就决定付费？这期课程介绍的是 **Logicc AI 的 7 天免费试用**。

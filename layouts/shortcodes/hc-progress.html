@@ -1,0 +1,103 @@
+{{- /* 学习进度：每完成一步点一次，进度保存在浏览器本地 */ -}}
+{{- $total := .Get "total" | default 6 -}}
+<div class="hc-progress" data-total="{{ $total }}">
+  <div class="hc-progress__ring" aria-hidden="true">
+    <svg viewBox="0 0 44 44">
+      <circle class="hc-ring-bg" cx="22" cy="22" r="19"></circle>
+      <circle class="hc-ring-fg" cx="22" cy="22" r="19"></circle>
+    </svg>
+    <span class="hc-progress__num">0 / {{ $total }}</span>
+  </div>
+  <div class="hc-progress__body">
+    <div class="hc-progress__title">我的学习进度</div>
+    <div class="hc-progress__hint">每做完一步，点一下那一步右边的「我完成了」。进度会记在这台设备上，关掉页面也不会丢。</div>
+    <div class="hc-progress__bar"><i></i></div>
+  </div>
+  <button type="button" class="hc-progress__reset" hidden>重新学习</button>
+</div>
+
+<script>
+(function () {
+    function init() {
+        var box = document.querySelector('.hc-progress');
+        if (!box) return;
+
+        var buttons = Array.prototype.slice.call(document.querySelectorAll('.hc-step__check'));
+        if (!buttons.length) return;
+
+        var KEY = 'hc-progress:' + location.pathname;
+        var total = parseInt(box.getAttribute('data-total'), 10) || buttons.length;
+        var CIRC = 119.4;
+        var state = {};
+
+        try {
+            state = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+        } catch (e) {
+            state = {};
+        }
+
+        var num = box.querySelector('.hc-progress__num');
+        var hint = box.querySelector('.hc-progress__hint');
+        var fill = box.querySelector('.hc-progress__bar i');
+        var ring = box.querySelector('.hc-ring-fg');
+        var reset = box.querySelector('.hc-progress__reset');
+
+        function render() {
+            var done = 0;
+
+            buttons.forEach(function (btn) {
+                var on = state[btn.getAttribute('data-step')] === true;
+                if (on) done++;
+
+                btn.classList.toggle('is-done', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                btn.querySelector('.hc-step__label').textContent = on ? '已完成' : '我完成了';
+
+                var step = btn.closest('.hc-step');
+                if (step) step.classList.toggle('is-done', on);
+            });
+
+            var pct = total ? done / total : 0;
+            num.textContent = done + ' / ' + total;
+            fill.style.width = (pct * 100).toFixed(1) + '%';
+            ring.style.strokeDashoffset = (CIRC * (1 - pct)).toFixed(2);
+
+            var complete = done >= total;
+            box.classList.toggle('is-complete', complete);
+            reset.hidden = !complete;
+            hint.textContent = complete
+                ? '全部完成！你的博客已经上线了，把地址发给朋友看看吧 🎉'
+                : '每做完一步，点一下那一步右边的「我完成了」。进度会记在这台设备上，关掉页面也不会丢。';
+        }
+
+        buttons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-step');
+                state[id] = state[id] !== true;
+                try {
+                    localStorage.setItem(KEY, JSON.stringify(state));
+                } catch (e) { /* 隐私模式下无法保存，不影响本次使用 */ }
+                render();
+            });
+        });
+
+        if (reset) {
+            reset.addEventListener('click', function () {
+                state = {};
+                try {
+                    localStorage.removeItem(KEY);
+                } catch (e) { /* 忽略 */ }
+                render();
+            });
+        }
+
+        render();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>

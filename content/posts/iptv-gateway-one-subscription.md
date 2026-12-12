@@ -10,10 +10,7 @@ tags: ["IPTV", "OpenWrt", "抓包", "家庭网络", "教程"]
 ShowToc: true
 TocOpen: true
 comments: true
-cover:
-  image: "/images/covers/iptv-gateway.jpg"
-  alt: "家庭网络里 IPTV 专线与内网共用一台软路由的示意图"
-  relative: false
+cover: "/images/covers/iptv-gateway.jpg"
 ---
 
 客厅那台机顶盒，大概是家里最封闭的设备：只认一台电视，回看只能在它上面点，换了软路由还可能直接罢工。

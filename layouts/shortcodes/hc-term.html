@@ -1,0 +1,11 @@
+{{- /* 终端窗口：{{< hc-term title="macOS · 终端" >}} 里面放代码块 {{< /hc-term >}} */ -}}
+{{- $title := .Get "title" | default "终端" -}}
+<figure class="hc-term">
+  <div class="hc-term__bar" aria-hidden="true">
+    <span class="hc-term__dot"></span>
+    <span class="hc-term__dot"></span>
+    <span class="hc-term__dot"></span>
+    <span class="hc-term__title">{{ $title }}</span>
+  </div>
+  {{- .Inner | markdownify -}}
+</figure>
