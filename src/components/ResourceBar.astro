@@ -1,0 +1,58 @@
+---
+interface Resource {
+  label: string;
+  url: string;
+  type: "github" | "download" | "doc" | "link";
+}
+
+interface Props {
+  resources: Resource[];
+}
+
+const { resources } = Astro.props;
+
+const TYPE_LABEL: Record<Resource["type"], string> = {
+  github: "仓库",
+  download: "下载",
+  doc: "文档",
+  link: "链接",
+};
+---
+
+{
+  resources.length > 0 && (
+    <section
+      aria-label="本期配套资料"
+      class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+    >
+      <div class="mb-2.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </svg>
+        <span>本期配套资料与链接</span>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-2">
+        {resources.map((item) => (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center justify-between gap-3 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2 text-sm transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-accent)]"
+          >
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="shrink-0 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">
+                {TYPE_LABEL[item.type]}
+              </span>
+              <span class="truncate font-medium text-[var(--color-text)]">
+                {item.label}
+              </span>
+            </span>
+            <span class="shrink-0 text-xs text-[var(--color-text-muted)]" aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )
+}

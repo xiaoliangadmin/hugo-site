@@ -1,0 +1,29 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="页面未找到">
+  <section class="flex min-h-[55vh] flex-col items-center justify-center py-20 text-center">
+    <p class="font-mono text-sm font-medium text-[var(--color-accent)]">404</p>
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-[var(--color-text)] sm:text-3xl">
+      找不到这个页面
+    </h1>
+    <p class="mt-3 max-w-md text-sm leading-relaxed text-[var(--color-text-muted)]">
+      本站已升级为全新 YouTube 视频配套中心，仅保留最新期数内容。你可以返回首页浏览全部视频或查看播放列表。
+    </p>
+    <div class="mt-7 flex items-center gap-3">
+      <a
+        href="/"
+        class="inline-flex h-9 items-center rounded-md bg-[var(--color-text)] px-4 text-sm font-medium text-[var(--color-bg)] transition-opacity hover:opacity-88"
+      >
+        返回首页
+      </a>
+      <a
+        href="/playlists/"
+        class="inline-flex h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)]"
+      >
+        播放列表
+      </a>
+    </div>
+  </section>
+</BaseLayout>

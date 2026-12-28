@@ -1,0 +1,33 @@
+---
+import { SITE } from "../config/site";
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-20 border-t border-[var(--color-border)]">
+  <div
+    class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center sm:px-6"
+  >
+    <p>© {year} {SITE.author} · {SITE.shortTitle}</p>
+    <div class="flex flex-wrap items-center gap-5">
+      <a
+        href={SITE.youtubeChannelUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--color-text)]"
+      >
+        YouTube
+      </a>
+      <a
+        href={SITE.githubUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--color-text)]"
+      >
+        GitHub
+      </a>
+      <a href={SITE.rssUrl} class="transition-colors hover:text-[var(--color-text)]">
+        RSS
+      </a>
+    </div>
+  </div>
+</footer>

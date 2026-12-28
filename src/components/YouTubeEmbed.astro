@@ -1,0 +1,151 @@
+---
+import { SITE } from "../config/site";
+import {
+  getYouTubeFallbackThumb,
+  getYouTubeMaxResThumb,
+  getYouTubeWatchUrl,
+} from "../utils/video";
+
+interface Props {
+  title: string;
+  youtubeId?: string;
+  cover?: string;
+  duration?: string;
+}
+
+const { title, youtubeId = "", cover, duration = "" } = Astro.props;
+const poster =
+  cover || (youtubeId ? getYouTubeMaxResThumb(youtubeId) : "");
+const fallbackPoster = youtubeId ? getYouTubeFallbackThumb(youtubeId) : "";
+const watchUrl = youtubeId ? getYouTubeWatchUrl(youtubeId) : SITE.youtubeChannelUrl;
+---
+
+<section aria-label="视频播放器" class="space-y-2.5">
+  <div
+    class="relative aspect-video w-full overflow-hidden rounded-lg border border-[var(--color-border)] bg-zinc-950"
+    data-yt-container={youtubeId || undefined}
+  >
+    {
+      youtubeId ? (
+        <button
+          type="button"
+          data-yt-play
+          data-yt-id={youtubeId}
+          data-yt-title={title}
+          aria-label={`播放视频：${title}`}
+          class="group relative block h-full w-full cursor-pointer text-left"
+        >
+          <img
+            src={poster}
+            alt={title}
+            data-yt-fallback={fallbackPoster}
+            class="h-full w-full object-cover opacity-95 transition-all duration-300 group-hover:scale-[1.01] group-hover:opacity-100"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="inline-flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-zinc-950/80 text-white shadow-lg backdrop-blur-sm transition-transform duration-200 group-hover:scale-105 group-hover:bg-[var(--color-accent)]">
+              <svg class="ml-1 h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86Z" />
+              </svg>
+            </span>
+          </div>
+          {duration && (
+            <span class="absolute right-3 bottom-3 rounded bg-zinc-950/85 px-2 py-0.5 font-mono text-xs font-medium text-white tabular-nums backdrop-blur-xs">
+              {duration}
+            </span>
+          )}
+        </button>
+      ) : cover ? (
+        <div class="relative h-full w-full">
+          <img src={cover} alt={title} class="h-full w-full object-cover" />
+          <span class="absolute right-3 bottom-3 rounded border border-white/20 bg-zinc-950/80 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-xs">
+            配套实战文档
+          </span>
+        </div>
+      ) : (
+        <div class="bg-eng-grid flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
+          <span class="rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
+            配套实战文档
+          </span>
+          <p class="max-w-md text-sm text-[var(--color-text-muted)]">{title}</p>
+        </div>
+      )
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 px-0.5 text-xs text-[var(--color-text-muted)]">
+    <div class="flex items-center gap-3">
+      {
+        duration && (
+          <span class="inline-flex items-center gap-1 font-mono tabular-nums">
+            时长 {duration}
+          </span>
+        )
+      }
+      <span>{youtubeId ? "点击封面按需加载 YouTube 高清播放器" : "本页为图文配套文档"}</span>
+    </div>
+
+    <div class="flex items-center gap-4">
+      {
+        youtubeId && (
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-accent)]"
+          >
+            <span>在 YouTube 观看原视频</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        )
+      }
+      <a
+        href={SITE.youtubeChannelUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--color-text)]"
+      >
+        订阅频道
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLImageElement>("img[data-yt-fallback]").forEach((img) => {
+    const swap = () => {
+      const fb = img.dataset.ytFallback;
+      if (fb && img.src !== fb) {
+        img.removeAttribute("data-yt-fallback");
+        img.src = fb;
+      }
+    };
+    img.addEventListener("error", swap, { once: true });
+    img.addEventListener("load", () => {
+      if (img.naturalWidth === 120 && img.naturalHeight === 90) swap();
+    });
+    if (img.complete && (img.naturalWidth === 0 || (img.naturalWidth === 120 && img.naturalHeight === 90))) {
+      swap();
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-yt-play]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.ytId;
+      const title = btn.dataset.ytTitle || "YouTube video";
+      if (!id) return;
+      const container = btn.closest("[data-yt-container]");
+      if (!container) return;
+      const iframe = document.createElement("iframe");
+      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+      iframe.title = title;
+      iframe.allow =
+        "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allowFullscreen = true;
+      iframe.loading = "eager";
+      iframe.className = "h-full w-full border-0";
+      container.innerHTML = "";
+      container.appendChild(iframe);
+    });
+  });
+</script>

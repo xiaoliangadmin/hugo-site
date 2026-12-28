@@ -1,0 +1,129 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  formatDate,
+  getActiveSeries,
+  getPublishedVideos,
+  getSeriesEpisodes,
+  getVideoThumbnail,
+  getYouTubeFallbackThumb,
+} from "../utils/video";
+
+const videos = await getPublishedVideos();
+const seriesList = getActiveSeries(videos);
+---
+
+<BaseLayout
+  title="播放列表"
+  description="按专题整理的家庭网络排错、IPTV 实战与建站工具系列视频与配套文档。"
+>
+  <section class="border-b border-[var(--color-border)] pt-12 pb-8 sm:pt-16">
+    <h1 class="text-3xl font-semibold tracking-tight text-[var(--color-text)]">
+      播放列表
+    </h1>
+    <p class="mt-2.5 text-[15px] text-[var(--color-text-muted)]">
+      按推荐学习顺序归组的专题清单，点开即可观看视频并复现配套命令。
+    </p>
+  </section>
+
+  <div class="divide-y divide-[var(--color-border)]">
+    {
+      seriesList.map((series) => {
+        const episodes = getSeriesEpisodes(videos, series.name);
+        return (
+          <section class="py-10" aria-labelledby={`series-${series.name}`}>
+            <div class="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <div>
+                <h2
+                  id={`series-${series.name}`}
+                  class="text-xl font-semibold tracking-tight text-[var(--color-text)]"
+                >
+                  {series.name}
+                </h2>
+                <p class="mt-1 text-sm text-[var(--color-text-muted)]">
+                  {series.description}
+                </p>
+              </div>
+              <a
+                href={`/?series=${encodeURIComponent(series.name)}`}
+                class="shrink-0 font-mono text-xs text-[var(--color-accent)] hover:underline"
+              >
+                共 {episodes.length} 期 · 首页筛选 ↗
+              </a>
+            </div>
+
+            <ol class="space-y-3">
+              {episodes.map((ep, idx) => {
+                const thumb = getVideoThumbnail(ep);
+                const fb = ep.data.youtubeId
+                  ? getYouTubeFallbackThumb(ep.data.youtubeId)
+                  : "";
+                return (
+                  <li>
+                    <a
+                      href={`/videos/${ep.id}/`}
+                      class="group flex flex-col gap-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface)] sm:flex-row sm:items-center sm:p-3.5"
+                    >
+                      <span class="hidden w-7 shrink-0 text-center font-mono text-sm font-medium text-[var(--color-text-muted)] tabular-nums sm:block">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+
+                      <div class="relative aspect-video w-full shrink-0 overflow-hidden rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] sm:w-44">
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={ep.data.title}
+                            loading="lazy"
+                            data-fallback-src={fb || undefined}
+                            class="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div class="bg-eng-grid flex h-full w-full items-center justify-center p-2 text-xs text-[var(--color-text-muted)]">
+                            {series.name}
+                          </div>
+                        )}
+                        {ep.data.duration && (
+                          <span class="absolute right-1.5 bottom-1.5 rounded bg-zinc-950/82 px-1.5 py-0.5 font-mono text-[10px] text-white tabular-nums">
+                            {ep.data.duration}
+                          </span>
+                        )}
+                      </div>
+
+                      <div class="min-w-0 flex-1">
+                        <h3 class="line-clamp-2 text-[15px] font-semibold leading-snug text-[var(--color-text)] transition-colors group-hover:text-[var(--color-accent)]">
+                          {ep.data.title}
+                        </h3>
+                        <p class="mt-1 line-clamp-1 text-xs text-[var(--color-text-muted)]">
+                          {ep.data.description}
+                        </p>
+                        <div class="mt-2 font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                          {formatDate(ep.data.date)}
+                        </div>
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })
+    }
+  </div>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLImageElement>("img[data-fallback-src]").forEach((img) => {
+    const swap = () => {
+      const fb = img.dataset.fallbackSrc;
+      if (fb && img.src !== fb) {
+        img.removeAttribute("data-fallback-src");
+        img.src = fb;
+      }
+    };
+    img.addEventListener("error", swap, { once: true });
+    img.addEventListener("load", () => {
+      if (img.naturalWidth === 120 && img.naturalHeight === 90) swap();
+    });
+  });
+</script>

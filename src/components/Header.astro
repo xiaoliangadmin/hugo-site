@@ -1,0 +1,153 @@
+---
+import { SITE } from "../config/site";
+import ThemeToggle from "./ThemeToggle.astro";
+
+const pathname = Astro.url.pathname;
+const navItems = [
+  { label: "视频", href: "/" },
+  { label: "播放列表", href: "/playlists/" },
+  { label: "关于", href: "/about/" },
+];
+
+function isActive(href: string): boolean {
+  if (href === "/") return pathname === "/" || pathname.startsWith("/videos/");
+  return pathname.startsWith(href);
+}
+---
+
+<header
+  class="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/85 backdrop-blur-md"
+>
+  <div class="mx-auto flex h-15 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div class="flex min-w-0 items-center gap-6">
+      <a
+        href="/"
+        class="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[var(--color-text)] transition-opacity hover:opacity-80"
+      >
+        <span
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-accent)]"
+          aria-hidden="true"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8"></path>
+            <path d="M12 17v4"></path>
+            <path d="m10 8 4 2-4 2V8Z" fill="currentColor" stroke="none"></path>
+          </svg>
+        </span>
+        <span class="truncate">{SITE.title}</span>
+      </a>
+
+      <nav aria-label="主导航" class="hidden items-center gap-1 md:flex">
+        {
+          navItems.map((item) => (
+            <a
+              href={item.href}
+              aria-current={isActive(item.href) ? "page" : undefined}
+              class:list={[
+                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                isActive(item.href)
+                  ? "bg-[var(--color-surface-hover)] text-[var(--color-text)]"
+                  : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]",
+              ]}
+            >
+              {item.label}
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <button
+        type="button"
+        data-search-open
+        aria-label="搜索视频与文档"
+        class="inline-flex h-8 items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)] cursor-pointer sm:px-3"
+      >
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span class="hidden sm:inline">搜索</span>
+        <kbd class="hidden rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-text-muted)] sm:inline-block">
+          ⌘K
+        </kbd>
+      </button>
+
+      <a
+        href={SITE.youtubeChannelUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden h-8 items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] sm:inline-flex"
+      >
+        <span>YouTube</span>
+        <svg class="h-3 w-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7"></path>
+          <path d="M7 7h10v10"></path>
+        </svg>
+      </a>
+
+      <ThemeToggle />
+
+      <button
+        type="button"
+        data-mobile-menu-toggle
+        aria-label="展开导航菜单"
+        aria-expanded="false"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] md:hidden cursor-pointer"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" x2="20" y1="6" y2="6"></line>
+          <line x1="4" x2="20" y1="12" y2="12"></line>
+          <line x1="4" x2="20" y1="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div
+    data-mobile-menu
+    class="hidden border-t border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-3 md:hidden"
+  >
+    <nav aria-label="移动端导航" class="flex flex-col gap-1">
+      {
+        navItems.map((item) => (
+          <a
+            href={item.href}
+            aria-current={isActive(item.href) ? "page" : undefined}
+            class:list={[
+              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              isActive(item.href)
+                ? "bg-[var(--color-surface-hover)] text-[var(--color-text)]"
+                : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]",
+            ]}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <a
+        href={SITE.youtubeChannelUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mt-1 flex items-center justify-between rounded-md border border-[var(--color-border)] px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)]"
+      >
+        <span>订阅 YouTube 频道</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggleBtn = document.querySelector("[data-mobile-menu-toggle]");
+  const menu = document.querySelector("[data-mobile-menu]");
+  if (toggleBtn && menu) {
+    toggleBtn.addEventListener("click", () => {
+      const isOpen = !menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", isOpen);
+      toggleBtn.setAttribute("aria-expanded", String(!isOpen));
+    });
+  }
+</script>

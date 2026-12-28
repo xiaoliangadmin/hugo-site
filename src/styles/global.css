@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #fafafa;
+  --color-surface-hover: #f4f4f5;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
+  --color-text: #09090b;
+  --color-text-secondary: #3f3f46;
+  --color-text-muted: #71717a;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-soft: #eff6ff;
+  --ec-border: #e4e4e7;
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Menlo, Monaco,
+    Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+[data-theme="dark"] {
+  --color-bg: #09090b;
+  --color-surface: #111113;
+  --color-surface-hover: #18181b;
+  --color-border: #27272a;
+  --color-border-strong: #3f3f46;
+  --color-text: #fafafa;
+  --color-text-secondary: #d4d4d8;
+  --color-text-muted: #a1a1aa;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+  --color-accent-soft: rgba(59, 130, 246, 0.12);
+  --ec-border: #27272a;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+}
+
+/* Subtle engineering dot-grid for fallback thumbnails */
+.bg-eng-grid {
+  background-color: var(--color-surface);
+  background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Prose refinement for technical Chinese docs */
+.article-prose {
+  --tw-prose-body: var(--color-text-secondary);
+  --tw-prose-headings: var(--color-text);
+  --tw-prose-lead: var(--color-text-secondary);
+  --tw-prose-links: var(--color-accent);
+  --tw-prose-bold: var(--color-text);
+  --tw-prose-counters: var(--color-text-muted);
+  --tw-prose-bullets: var(--color-border-strong);
+  --tw-prose-hr: var(--color-border);
+  --tw-prose-quotes: var(--color-text-secondary);
+  --tw-prose-quote-borders: var(--color-border-strong);
+  --tw-prose-captions: var(--color-text-muted);
+  --tw-prose-code: var(--color-text);
+  --tw-prose-th-borders: var(--color-border-strong);
+  --tw-prose-td-borders: var(--color-border);
+  font-size: 15.5px;
+  line-height: 1.82;
+  max-width: none;
+}
+
+.article-prose h2,
+.article-prose h3,
+.article-prose h4 {
+  scroll-margin-top: 5.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.article-prose h2 {
+  font-size: 1.4rem;
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.article-prose h3 {
+  font-size: 1.125rem;
+  margin-top: 1.8rem;
+  margin-bottom: 0.65rem;
+}
+
+.article-prose a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+
+.article-prose a:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.article-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background-color: var(--color-surface-hover);
+  border: 1px solid var(--color-border);
+  border-radius: 0.3rem;
+  padding: 0.12em 0.38em;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.article-prose :not(pre) > code::before,
+.article-prose :not(pre) > code::after {
+  content: "";
+}
+
+.article-prose blockquote {
+  font-style: normal;
+  font-weight: 400;
+  background-color: var(--color-surface);
+  border-left: 2px solid var(--color-border-strong);
+  border-radius: 0 0.5rem 0.5rem 0;
+  padding: 0.85rem 1.15rem;
+  margin: 1.4rem 0;
+}
+
+.article-prose blockquote > p:first-child {
+  margin-top: 0;
+}
+
+.article-prose blockquote > p:last-child {
+  margin-bottom: 0;
+}
+
+.article-prose blockquote p::before,
+.article-prose blockquote p::after {
+  content: none;
+}
+
+.article-prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin: 1.5rem 0;
+}
+
+.article-prose thead th {
+  background-color: var(--color-surface);
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-border);
+}
+
+.article-prose tbody td {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.article-prose img {
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  margin: 1.5rem auto;
+}
+
+.article-prose .expressive-code {
+  margin: 1.35rem 0;
+}
+
+.article-prose hr {
+  border-color: var(--color-border);
+  margin: 2.25rem 0;
+}

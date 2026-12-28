@@ -1,0 +1,180 @@
+---
+import { render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import YouTubeEmbed from "../../components/YouTubeEmbed.astro";
+import ResourceBar from "../../components/ResourceBar.astro";
+import TableOfContents from "../../components/TableOfContents.astro";
+import GiscusComments from "../../components/GiscusComments.astro";
+import {
+  formatDate,
+  getPublishedVideos,
+  getSeriesEpisodes,
+  getVideoThumbnail,
+  type VideoEntry,
+} from "../../utils/video";
+
+export async function getStaticPaths() {
+  const videos = await getPublishedVideos();
+  return videos.map((video) => {
+    const seriesEps = getSeriesEpisodes(videos, video.data.series);
+    const idx = seriesEps.findIndex((v) => v.id === video.id);
+    return {
+      params: { slug: video.id },
+      props: {
+        video,
+        prevVideo: idx > 0 ? seriesEps[idx - 1] : null,
+        nextVideo: idx >= 0 && idx < seriesEps.length - 1 ? seriesEps[idx + 1] : null,
+        seriesIndex: idx + 1,
+        seriesTotal: seriesEps.length,
+      },
+    };
+  });
+}
+
+interface Props {
+  video: VideoEntry;
+  prevVideo: VideoEntry | null;
+  nextVideo: VideoEntry | null;
+  seriesIndex: number;
+  seriesTotal: number;
+}
+
+const { video, prevVideo, nextVideo, seriesIndex, seriesTotal } = Astro.props;
+const { Content, headings } = await render(video);
+const { title, date, description, series, youtubeId, duration, cover, tags, resources } =
+  video.data;
+const ogImage = getVideoThumbnail(video) ?? undefined;
+---
+
+<BaseLayout title={title} description={description} image={ogImage} type="article">
+  <div class="pt-8 pb-4 sm:pt-10">
+    <!-- Breadcrumb -->
+    <nav
+      aria-label="面包屑导航"
+      class="mb-6 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]"
+    >
+      <a
+        href="/"
+        class="inline-flex items-center gap-1 transition-colors hover:text-[var(--color-text)]"
+      >
+        <span aria-hidden="true">←</span>
+        <span>全部视频</span>
+      </a>
+      <span aria-hidden="true">/</span>
+      <a
+        href={`/?series=${encodeURIComponent(series)}`}
+        class="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]"
+      >
+        {series}
+      </a>
+      {
+        seriesTotal > 1 && (
+          <span class="font-mono tabular-nums">
+            第 {seriesIndex} / {seriesTotal} 期
+          </span>
+        )
+      }
+    </nav>
+
+    <!-- Title & Metadata -->
+    <header class="mb-7 max-w-4xl">
+      <h1 class="text-2xl font-semibold leading-tight tracking-tight text-[var(--color-text)] sm:text-3xl">
+        {title}
+      </h1>
+      <p class="mt-3 text-[15px] leading-relaxed text-[var(--color-text-muted)]">
+        {description}
+      </p>
+      <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--color-text-muted)]">
+        <time datetime={date.toISOString()} class="font-mono tabular-nums">
+          发布于 {formatDate(date)}
+        </time>
+        {
+          duration && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span class="font-mono tabular-nums">视频时长 {duration}</span>
+            </>
+          )
+        }
+        {
+          tags.length > 0 && (
+            <div class="flex flex-wrap items-center gap-1.5">
+              {tags.slice(0, 6).map((tag) => (
+                <span class="rounded bg-[var(--color-surface-hover)] px-1.5 py-0.5 text-[11px] text-[var(--color-text-secondary)]">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )
+        }
+      </div>
+    </header>
+
+    <!-- Video Player & Optional Resource Strip -->
+    <div class="mb-10 space-y-4">
+      <YouTubeEmbed
+        title={title}
+        youtubeId={youtubeId}
+        cover={cover}
+        duration={duration}
+      />
+      <ResourceBar resources={resources} />
+    </div>
+
+    <!-- Article Body + Sticky TOC -->
+    <div class="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,1fr)_220px]">
+      <div class="min-w-0">
+        <TableOfContents headings={headings} variant="mobile" />
+
+        <article data-pagefind-body class="prose article-prose">
+          <span class="sr-only" data-pagefind-meta="title">{title}</span>
+          <Content />
+        </article>
+
+        <!-- Same-Series Prev / Next Navigation -->
+        {
+          (prevVideo || nextVideo) && (
+            <nav
+              aria-label="同系列上下期"
+              class="mt-12 grid gap-4 border-t border-[var(--color-border)] pt-8 sm:grid-cols-2"
+            >
+              {prevVideo ? (
+                <a
+                  href={`/videos/${prevVideo.id}/`}
+                  class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-border-strong)]"
+                >
+                  <span class="text-xs text-[var(--color-text-muted)]">
+                    ← 同系列上一期
+                  </span>
+                  <p class="mt-1.5 line-clamp-2 text-sm font-medium text-[var(--color-text)] group-hover:text-[var(--color-accent)]">
+                    {prevVideo.data.title}
+                  </p>
+                </a>
+              ) : (
+                <div class="hidden sm:block" />
+              )}
+
+              {nextVideo && (
+                <a
+                  href={`/videos/${nextVideo.id}/`}
+                  class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-left transition-colors hover:border-[var(--color-border-strong)] sm:text-right"
+                >
+                  <span class="text-xs text-[var(--color-text-muted)]">
+                    同系列下一期 →
+                  </span>
+                  <p class="mt-1.5 line-clamp-2 text-sm font-medium text-[var(--color-text)] group-hover:text-[var(--color-accent)]">
+                    {nextVideo.data.title}
+                  </p>
+                </a>
+              )}
+            </nav>
+          )
+        }
+
+        <GiscusComments />
+      </div>
+
+      <TableOfContents headings={headings} variant="desktop" />
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,178 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import VideoCard from "../components/VideoCard.astro";
+import { SITE } from "../config/site";
+import { getActiveSeries, getPublishedVideos } from "../utils/video";
+
+const videos = await getPublishedVideos();
+const seriesList = getActiveSeries(videos);
+const gridClass =
+  videos.length <= 4
+    ? "grid grid-cols-1 gap-6 sm:grid-cols-2"
+    : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3";
+---
+
+<BaseLayout>
+  <!-- Compact Engineering Hero -->
+  <section class="border-b border-[var(--color-border)] pt-12 pb-9 sm:pt-16 sm:pb-11">
+    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div class="max-w-2xl">
+        <p class="mb-2.5 font-mono text-xs font-medium tracking-wide text-[var(--color-accent)]">
+          YOUTUBE · {SITE.youtubeHandle}
+        </p>
+        <h1 class="text-3xl font-semibold tracking-tight text-[var(--color-text)] sm:text-4xl">
+          {SITE.title}
+        </h1>
+        <p class="mt-3 text-[15px] leading-relaxed text-[var(--color-text-muted)]">
+          {SITE.description}每期视频的命令步骤、排障表格与抓包参考均在此沉淀，可直接复制复现。
+        </p>
+      </div>
+
+      <div class="flex shrink-0 flex-wrap items-center gap-3">
+        <a
+          href={SITE.youtubeChannelUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--color-text)] px-4 text-sm font-medium text-[var(--color-bg)] transition-opacity hover:opacity-88"
+        >
+          <span>前往 YouTube 频道</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          href="/playlists/"
+          class="inline-flex h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+        >
+          按专题浏览
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-6 flex items-center gap-4 text-xs text-[var(--color-text-muted)]">
+      <span class="font-mono tabular-nums">{videos.length} 期视频</span>
+      <span aria-hidden="true">·</span>
+      <span class="font-mono tabular-nums">{seriesList.length} 个专题</span>
+      <span aria-hidden="true">·</span>
+      <span>按 <kbd class="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1 py-0.5 font-mono text-[10px]">⌘K</kbd> 检索命令与教程</span>
+    </div>
+  </section>
+
+  <!-- Playlist Filter Bar & Video Grid -->
+  <section aria-label="视频列表" class="pt-8">
+    <div
+      class="mb-7 flex items-center gap-2 overflow-x-auto pb-1"
+      role="tablist"
+      aria-label="按专题筛选"
+      data-series-filters
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected="true"
+        data-filter-series="all"
+        class="shrink-0 cursor-pointer rounded-md border border-[var(--color-text)] bg-[var(--color-text)] px-3 py-1.5 text-xs font-medium text-[var(--color-bg)] transition-colors"
+      >
+        全部 <span class="ml-1 font-mono opacity-75">{videos.length}</span>
+      </button>
+      {
+        seriesList.map((s) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-filter-series={s.name}
+            class="shrink-0 cursor-pointer rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]"
+          >
+            {s.name}
+            <span class="ml-1 font-mono text-[var(--color-text-muted)]">
+              {s.count}
+            </span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class={gridClass} data-video-grid>
+      {videos.map((video) => <VideoCard video={video} />)}
+    </div>
+
+    <p
+      data-empty-state
+      class="hidden rounded-lg border border-dashed border-[var(--color-border)] py-16 text-center text-sm text-[var(--color-text-muted)]"
+    >
+      该专题下暂时没有已发布的视频。
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-filter-series]")
+  );
+  const cards = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-video-card]")
+  );
+  const emptyState = document.querySelector<HTMLElement>("[data-empty-state]");
+
+  const activeClasses = [
+    "border-[var(--color-text)]",
+    "bg-[var(--color-text)]",
+    "text-[var(--color-bg)]",
+  ];
+  const inactiveClasses = [
+    "border-[var(--color-border)]",
+    "bg-[var(--color-bg)]",
+    "text-[var(--color-text-secondary)]",
+    "hover:border-[var(--color-border-strong)]",
+    "hover:text-[var(--color-text)]",
+  ];
+
+  function applyFilter(series: string, syncUrl = true) {
+    let matched = false;
+    const valid =
+      series === "all" || buttons.some((b) => b.dataset.filterSeries === series);
+    const target = valid ? series : "all";
+
+    for (const btn of buttons) {
+      const isSelected = btn.dataset.filterSeries === target;
+      btn.setAttribute("aria-selected", String(isSelected));
+      const countSpan = btn.querySelector("span");
+      if (isSelected) {
+        btn.classList.remove(...inactiveClasses);
+        btn.classList.add(...activeClasses);
+        countSpan?.classList.remove("text-[var(--color-text-muted)]");
+        countSpan?.classList.add("opacity-75");
+      } else {
+        btn.classList.remove(...activeClasses);
+        btn.classList.add(...inactiveClasses);
+        countSpan?.classList.add("text-[var(--color-text-muted)]");
+        countSpan?.classList.remove("opacity-75");
+      }
+    }
+
+    for (const card of cards) {
+      const show = target === "all" || card.dataset.series === target;
+      card.classList.toggle("hidden", !show);
+      if (show) matched = true;
+    }
+
+    emptyState?.classList.toggle("hidden", matched);
+
+    if (syncUrl) {
+      const url = new URL(window.location.href);
+      if (target === "all") url.searchParams.delete("series");
+      else url.searchParams.set("series", target);
+      window.history.replaceState({}, "", url.toString());
+    }
+  }
+
+  for (const btn of buttons) {
+    btn.addEventListener("click", () => {
+      applyFilter(btn.dataset.filterSeries || "all", true);
+    });
+  }
+
+  const initialSeries = new URLSearchParams(window.location.search).get("series");
+  if (initialSeries) {
+    applyFilter(initialSeries, false);
+  }
+</script>

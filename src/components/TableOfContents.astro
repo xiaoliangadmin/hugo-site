@@ -1,0 +1,114 @@
+---
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: MarkdownHeading[];
+  variant?: "mobile" | "desktop" | "both";
+}
+
+const { headings, variant = "both" } = Astro.props;
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showMobile = variant === "mobile" || variant === "both";
+const showDesktop = variant === "desktop" || variant === "both";
+---
+
+{
+  items.length > 0 && (
+    <>
+      {showMobile && (
+        <details class="mb-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] xl:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-[var(--color-text)]">
+            <span>本期目录（{items.length}）</span>
+            <svg class="h-4 w-4 text-[var(--color-text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <nav aria-label="文章目录" class="border-t border-[var(--color-border)] px-4 py-3">
+            <ul class="space-y-1.5 text-[13.5px]">
+              {items.map((h) => (
+                <li class={h.depth === 3 ? "pl-4" : ""}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="block py-0.5 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)]"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </details>
+      )}
+
+      {showDesktop && (
+        <aside class="hidden h-full xl:block">
+          <div class="sticky top-22 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1">
+            <p class="mb-3 text-xs font-semibold tracking-wide text-[var(--color-text-muted)]">
+              本页目录
+            </p>
+            <nav aria-label="本页目录" data-toc-nav>
+              <ul class="space-y-1 border-l border-[var(--color-border)] text-[13px]">
+                {items.map((h) => (
+                  <li>
+                    <a
+                      href={`#${h.slug}`}
+                      data-toc-link={h.slug}
+                      class:list={[
+                        "block -ml-px border-l border-transparent py-1 leading-snug text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)]",
+                        h.depth === 3 ? "pl-6 text-[12.5px]" : "pl-3.5",
+                      ]}
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+        </aside>
+      )}
+    </>
+  )
+}
+
+<style is:global>
+  [data-toc-link].is-active {
+    border-left-color: var(--color-accent) !important;
+    color: var(--color-text) !important;
+    font-weight: 500;
+  }
+</style>
+
+<script>
+  const links = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")
+  );
+  if (links.length > 0) {
+    const headingEls = links
+      .map((l) => document.getElementById(l.dataset.tocLink || ""))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    const setActive = (id: string) => {
+      for (const l of links) {
+        l.classList.toggle("is-active", l.dataset.tocLink === id);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          setActive(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-80px 0px -70% 0px", threshold: 0 }
+    );
+
+    headingEls.forEach((el) => observer.observe(el));
+
+    // Initial active item
+    if (headingEls.length > 0) setActive(headingEls[0].id);
+  }
+</script>

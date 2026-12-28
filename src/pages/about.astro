@@ -1,0 +1,75 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../config/site";
+
+const labStack = [
+  { role: "主路由", device: "友善 R5S（ImmortalWrt）" },
+  { role: "无线覆盖", device: "小米 BE6500 Pro 组 Mesh" },
+  { role: "服务端", device: "Mac mini M1 + OrbStack 容器" },
+  { role: "常驻服务", device: "Immich 相册、Alist、Emby" },
+];
+---
+
+<BaseLayout
+  title="关于"
+  description="关于「薛定谔的网络」YouTube 频道与本配套文档站。"
+>
+  <div class="mx-auto max-w-3xl pt-12 pb-8 sm:pt-16">
+    <header class="border-b border-[var(--color-border)] pb-8">
+      <p class="mb-2 font-mono text-xs font-medium text-[var(--color-accent)]">
+        ABOUT · {SITE.youtubeHandle}
+      </p>
+      <h1 class="text-3xl font-semibold tracking-tight text-[var(--color-text)]">
+        关于{SITE.title}
+      </h1>
+      <p class="mt-3 text-[15px] leading-relaxed text-[var(--color-text-muted)]">
+        这里是 YouTube 频道「{SITE.title}」的官方配套文档站。视频负责讲清原理与现象，这里负责沉淀可复现的命令、抓包过滤口令、配置参数与排障对照表。
+      </p>
+    </header>
+
+    <div class="prose article-prose mt-8">
+      <h2>这里聚焦什么</h2>
+      <ul>
+        <li><strong>家庭网络架构与排障</strong>：抓包分析、CGNAT、QoS/Bufferbloat、MTU 路径黑洞与 MSS 钳制等硬核实战。</li>
+        <li><strong>IPTV 与软路由落地</strong>：从接线抓包到单播转发与订阅管理，坚持可验证、不搞黑盒一键脚本。</li>
+        <li><strong>建站与自建服务</strong>：零服务器静态部署、容器运维与可靠备份策略。</li>
+      </ul>
+
+      <h2>当前实验环境</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>用途</th>
+            <th>设备 / 方案</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            labStack.map((row) => (
+              <tr>
+                <td>{row.role}</td>
+                <td>{row.device}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+
+      <h2>纠错与联系</h2>
+      <p>
+        所有配置均基于个人实际环境验证，不同运营商和硬件可能存在差异。如果文档中有错漏或命令过时，欢迎在对应期数下方的评论区留言，或前往 GitHub 提 Issue。
+      </p>
+      <ul>
+        <li>
+          YouTube：<a href={SITE.youtubeChannelUrl} target="_blank" rel="noopener noreferrer">{SITE.title}（{SITE.youtubeHandle}）</a>
+        </li>
+        <li>
+          GitHub：<a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">xiaoliangadmin</a>
+        </li>
+        <li>
+          订阅：<a href={SITE.rssUrl}>RSS Feed</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

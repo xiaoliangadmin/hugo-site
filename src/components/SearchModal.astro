@@ -1,0 +1,131 @@
+<dialog
+  id="search-modal"
+  aria-label="全站搜索"
+  class="m-auto mt-[12vh] w-[calc(100%-2rem)] max-w-xl rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-0 text-[var(--color-text)] shadow-2xl backdrop:bg-zinc-950/45 backdrop:backdrop-blur-xs"
+>
+  <div class="flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3">
+    <svg class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+    </svg>
+    <input
+      id="search-input"
+      type="search"
+      placeholder="搜索视频标题、命令、排障关键词（如 IPTV / msd_lite / MSS）..."
+      autocomplete="off"
+      class="w-full bg-transparent text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
+    />
+    <button
+      type="button"
+      data-search-close
+      class="shrink-0 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
+    >
+      ESC
+    </button>
+  </div>
+
+  <div
+    id="search-results"
+    class="max-h-[55vh] overflow-y-auto p-3 text-sm"
+  >
+    <p class="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">
+      输入关键词开始检索全部视频与配套实战文档
+    </p>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById("search-modal") as HTMLDialogElement | null;
+  const input = document.getElementById("search-input") as HTMLInputElement | null;
+  const resultsEl = document.getElementById("search-results");
+
+  let pagefind: {
+    search: (q: string) => Promise<{
+      results: Array<{
+        data: () => Promise<{ url: string; meta?: { title?: string }; excerpt?: string }>;
+      }>;
+    }>;
+  } | null = null;
+  let loadFailed = false;
+  let debounceTimer: number | undefined;
+
+  async function ensurePagefind() {
+    if (pagefind || loadFailed) return pagefind;
+    try {
+      const pagefindPath = "/pagefind/pagefind.js";
+      pagefind = await import(/* @vite-ignore */ pagefindPath);
+      return pagefind;
+    } catch {
+      loadFailed = true;
+      return null;
+    }
+  }
+
+  function openSearch() {
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    input?.focus();
+    void ensurePagefind();
+  }
+
+  function closeSearch() {
+    if (dialog?.open) dialog.close();
+  }
+
+  document.querySelectorAll("[data-search-open]").forEach((btn) => {
+    btn.addEventListener("click", openSearch);
+  });
+  document.querySelectorAll("[data-search-close]").forEach((btn) => {
+    btn.addEventListener("click", closeSearch);
+  });
+
+  dialog?.addEventListener("click", (e) => {
+    if (e.target === dialog) closeSearch();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (dialog?.open) closeSearch();
+      else openSearch();
+    }
+  });
+
+  input?.addEventListener("input", () => {
+    window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(async () => {
+      if (!resultsEl) return;
+      const q = input.value.trim();
+      if (!q) {
+        resultsEl.innerHTML =
+          '<p class="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">输入关键词开始检索全部视频与配套实战文档</p>';
+        return;
+      }
+      const pf = await ensurePagefind();
+      if (!pf) {
+        resultsEl.innerHTML =
+          '<p class="px-3 py-6 text-center text-xs leading-relaxed text-[var(--color-text-muted)]">本地开发模式未生成搜索索引，请先运行 <code class="rounded bg-[var(--color-surface-hover)] px-1.5 py-0.5 font-mono">npm run build && npm run preview</code> 体验全文搜索。</p>';
+        return;
+      }
+      const search = await pf.search(q);
+      if (search.results.length === 0) {
+        resultsEl.innerHTML =
+          '<p class="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">未找到匹配内容，换个关键词试试</p>';
+        return;
+      }
+      const items = await Promise.all(
+        search.results.slice(0, 8).map((r) => r.data())
+      );
+      resultsEl.innerHTML = items
+        .map(
+          (item) => `
+          <a href="${item.url}" class="block rounded-lg px-3 py-2.5 transition-colors hover:bg-[var(--color-surface-hover)]">
+            <div class="font-medium text-[var(--color-text)]">${item.meta?.title || item.url}</div>
+            ${item.excerpt ? `<p class="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)] [&>mark]:rounded-xs [&>mark]:bg-[var(--color-accent-soft)] [&>mark]:px-0.5 [&>mark]:text-[var(--color-accent)]">${item.excerpt}</p>` : ""}
+          </a>
+        `
+        )
+        .join("");
+    }, 150);
+  });
+</script>
