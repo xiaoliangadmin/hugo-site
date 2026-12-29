@@ -5,7 +5,7 @@ description: "花 500 买 2.5G 光猫或 SFP 猫棒插上却红灯变砖、注�
 summary: "光猫不是普通插线板，而是受 OLT 五重门禁与 OMCI/TR-069 管控的接入网终端。本文汇总 O1–O5 排障表、20%/30%/40% 卡点定位、接收光功率体检区、2.5G 光猫与猫棒工程对比及 5 步零翻车更换清单。"
 series: "家庭网络排错"
 seriesOrder: 3
-youtubeId: ""
+youtubeId: "BeC38gFalkI"
 duration: "19:31"
 cover: "/images/covers/ont-auth-omci-guide.jpg"
 tags: ["光猫", "2.5G光猫", "SFP猫棒", "OMCI", "TR-069", "GPON", "XG-PON", "LOID", "家庭网络", "网络排错"]
