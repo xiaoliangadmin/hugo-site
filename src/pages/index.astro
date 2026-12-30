@@ -1,178 +1,621 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import VideoCard from "../components/VideoCard.astro";
-import { SITE } from "../config/site";
-import { getActiveSeries, getPublishedVideos } from "../utils/video";
+import { SITE, SERIES_LIST, SERIES_META } from "../config/site";
+import { CURATED_RESOURCES, RESOURCE_CATEGORY_LABEL } from "../data/resources";
+import {
+  formatDate,
+  getIssueNumberMap,
+  getPublishedVideos,
+  getVideoThumbnail,
+  getYouTubeFallbackThumb,
+  getYouTubeWatchUrl,
+} from "../utils/video";
 
 const videos = await getPublishedVideos();
-const seriesList = getActiveSeries(videos);
-const gridClass =
-  videos.length <= 4
-    ? "grid grid-cols-1 gap-6 sm:grid-cols-2"
-    : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3";
+const issueMap = getIssueNumberMap(videos);
+const latest = videos[0];
+const latestNo = latest ? issueMap.get(latest.id) ?? "01" : "01";
+const latestThumb = latest ? getVideoThumbnail(latest) : null;
+const latestFallback = latest?.data.youtubeId
+  ? getYouTubeFallbackThumb(latest.data.youtubeId)
+  : "";
+
+const previewResources = CURATED_RESOURCES.slice(0, 5);
+const commandCount = CURATED_RESOURCES.filter((r) => r.category === "command").length;
+const promptCount = CURATED_RESOURCES.filter((r) => r.category === "prompt").length;
+const otherCount = CURATED_RESOURCES.length - commandCount - promptCount;
+
+const seriesCounts = new Map<string, number>();
+for (const v of videos) {
+  seriesCounts.set(v.data.series, (seriesCounts.get(v.data.series) ?? 0) + 1);
+}
+
+const channels = [
+  {
+    name: "YouTube",
+    handle: SITE.youtubeHandle,
+    desc: "视频主频道，每周拆解硬核家庭网络与排障实战。",
+    href: SITE.youtubeChannelUrl,
+    external: true,
+    icon: `<path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor" stroke="none"/>`,
+  },
+  {
+    name: "GitHub",
+    handle: "xiaoliangadmin",
+    desc: "站点源码、配置脚本与问题讨论全部开源透明。",
+    href: SITE.githubUrl,
+    external: true,
+    icon: `<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>`,
+  },
+  {
+    name: "RSS 订阅",
+    handle: "/rss.xml",
+    desc: "零打扰获取每期新视频的配套命令与排障文档更新。",
+    href: SITE.rssUrl,
+    external: false,
+    icon: `<path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>`,
+  },
+  {
+    name: "选题与纠错",
+    handle: "About / Contact",
+    desc: "遇到文档过时或奇葩网络现象，欢迎直接来信反馈。",
+    href: "/about/#contact",
+    external: false,
+    icon: `<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>`,
+  },
+];
 ---
 
 <BaseLayout>
-  <!-- Compact Engineering Hero -->
-  <section class="border-b border-[var(--color-border)] pt-12 pb-9 sm:pt-16 sm:pb-11">
-    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-      <div class="max-w-2xl">
-        <p class="mb-2.5 font-mono text-xs font-medium tracking-wide text-[var(--color-accent)]">
-          YOUTUBE · {SITE.youtubeHandle}
-        </p>
-        <h1 class="text-3xl font-semibold tracking-tight text-[var(--color-text)] sm:text-4xl">
-          {SITE.title}
-        </h1>
-        <p class="mt-3 text-[15px] leading-relaxed text-[var(--color-text-muted)]">
-          {SITE.description}每期视频的命令步骤、排障表格与抓包参考均在此沉淀，可直接复制复现。
-        </p>
-      </div>
+  <!-- 1. Editorial Hero -->
+  <section class="relative overflow-hidden pt-12 pb-16 sm:pt-20 sm:pb-24">
+    <!-- Subtle Orbital SVG Decoration -->
+    <svg
+      aria-hidden="true"
+      class="pointer-events-none absolute top-4 left-1/2 -z-10 h-[420px] w-[960px] -translate-x-1/2 opacity-45 sm:h-[520px] sm:w-[1180px]"
+      viewBox="0 0 1200 540"
+      fill="none"
+    >
+      <ellipse cx="600" cy="250" rx="520" ry="200" stroke="var(--wheat)" stroke-opacity="0.45" stroke-width="1" />
+      <ellipse cx="600" cy="250" rx="390" ry="150" stroke="var(--edge)" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="4 6" />
+      <circle cx="152" cy="162" r="3" fill="var(--wheat)" fill-opacity="0.7" />
+      <circle cx="1062" cy="316" r="3.5" fill="var(--wheat)" fill-opacity="0.55" />
+    </svg>
 
-      <div class="flex shrink-0 flex-wrap items-center gap-3">
-        <a
-          href={SITE.youtubeChannelUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--color-text)] px-4 text-sm font-medium text-[var(--color-bg)] transition-opacity hover:opacity-88"
-        >
-          <span>前往 YouTube 频道</span>
-          <span aria-hidden="true">↗</span>
-        </a>
-        <a
-          href="/playlists/"
-          class="inline-flex h-9 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
-        >
-          按专题浏览
-        </a>
-      </div>
+    <div class="mx-auto max-w-4xl text-center">
+      <h1 class="font-display text-[clamp(2.45rem,5.8vw,4.9rem)] font-semibold leading-[1.2] tracking-[0.06em] text-[var(--ink)]">
+        <span class="block">抓包讲透原理</span>
+        <span class="mt-1 block">
+          命令<span class="mk-highlight text-[var(--ink)]">直接复现</span>
+        </span>
+      </h1>
+
+      <p class="mx-auto mt-6 max-w-xl text-[15px] leading-relaxed tracking-[0.03em] text-[var(--ink-2)] sm:text-[16px]">
+        14 年网络实战 · YouTube「{SITE.title}」官方配套文档中心，沉淀每期视频的命令步骤、排障对照表与 AI 诊断提示词。
+      </p>
+
+      {
+        latest && (
+          <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+            <a href={`/videos/${latest.id}/`} class="btn-primary">
+              <span>阅读最新一期</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              href={latest.data.youtubeId ? getYouTubeWatchUrl(latest.data.youtubeId) : SITE.youtubeChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-ghost"
+            >
+              <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--wheat)] text-[#2B2216]">
+                <svg class="ml-0.5 h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86Z" />
+                </svg>
+              </span>
+              <span>看视频版</span>
+            </a>
+          </div>
+        )
+      }
     </div>
 
-    <div class="mt-6 flex items-center gap-4 text-xs text-[var(--color-text-muted)]">
-      <span class="font-mono tabular-nums">{videos.length} 期视频</span>
-      <span aria-hidden="true">·</span>
-      <span class="font-mono tabular-nums">{seriesList.length} 个专题</span>
-      <span aria-hidden="true">·</span>
-      <span>按 <kbd class="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1 py-0.5 font-mono text-[10px]">⌘K</kbd> 检索命令与教程</span>
+    <!-- Hero Featured Video Frame -->
+    {
+      latest && (
+        <div class="mx-auto mt-14 max-w-[1020px] sm:mt-16">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] tracking-[0.08em]">
+            <span class="font-medium text-[var(--hat)]">
+              本期 · NO.{latestNo}　<span class="text-[var(--ink-2)]">{latest.data.series}</span>
+            </span>
+            {latest.data.duration && (
+              <span class="font-mono text-[var(--ink-3)] tabular-nums">
+                {latest.data.duration}
+              </span>
+            )}
+          </div>
+
+          <a
+            href={`/videos/${latest.id}/`}
+            class="group relative block aspect-video w-full overflow-hidden rounded-[20px] border border-[var(--edge)] bg-[var(--card)] shadow-float transition-transform duration-500 hover:-translate-y-1"
+          >
+            {latestThumb ? (
+              <img
+                src={latestThumb}
+                alt={latest.data.title}
+                data-fallback-src={latestFallback || undefined}
+                class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+              />
+            ) : (
+              <div class="bg-eng-grid flex h-full w-full items-center justify-center p-10 text-center">
+                <p class="font-display text-2xl font-semibold text-[var(--ink)]">{latest.data.title}</p>
+              </div>
+            )}
+
+            <div class="absolute inset-0 bg-gradient-to-t from-[#10171A]/72 via-[#10171A]/15 to-transparent" />
+
+            <!-- Frosted center play indicator -->
+            <div class="absolute inset-0 flex items-center justify-center">
+              <span class="inline-flex h-16 w-16 items-center justify-center rounded-full border border-white/35 bg-[#1B2326]/55 text-white backdrop-blur-md transition-transform duration-300 group-hover:scale-110 sm:h-20 sm:w-20">
+                <svg class="ml-1 h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86Z" />
+                </svg>
+              </span>
+            </div>
+
+            <!-- Bottom caption -->
+            <div class="absolute inset-x-0 bottom-0 p-5 sm:p-8">
+              <p class="line-clamp-2 max-w-3xl font-display text-lg font-semibold leading-snug text-[#F5F1E7] sm:text-2xl">
+                {latest.data.title}
+              </p>
+              <p class="mt-1.5 hidden max-w-2xl line-clamp-1 text-xs text-[#F5F1E7]/78 sm:block sm:text-[13.5px]">
+                {latest.data.description}
+              </p>
+            </div>
+          </a>
+
+          <div class="mt-5 flex items-center justify-end gap-2 text-[11px] tracking-[0.18em] text-[var(--ink-3)]">
+            <span>向下浏览</span>
+            <span class="inline-block h-px w-8 bg-[var(--edge)]" aria-hidden="true"></span>
+          </div>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- 2. Past Issues Editorial Index -->
+  <section id="recent" class="py-16 sm:py-22">
+    <div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <span class="eyebrow">往期 · 按期选读</span>
+        <h2 class="mt-3 font-display text-[clamp(1.85rem,3.6vw,3rem)] font-semibold tracking-[0.04em] text-[var(--ink)]">
+          每一期 都在这里
+        </h2>
+      </div>
+      <a
+        href="/articles/"
+        class="inline-flex items-center gap-1.5 self-start text-[13.5px] font-medium text-[var(--hat)] transition-colors hover:text-[var(--gold)] sm:self-auto"
+      >
+        <span>全部文章</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div class="idx-list" data-idx-list>
+      {
+        videos.map((video) => {
+          const no = issueMap.get(video.id) ?? "00";
+          const thumb = getVideoThumbnail(video) ?? "";
+          return (
+            <a
+              href={`/videos/${video.id}/`}
+              data-peek-src={thumb}
+              data-peek-title={video.data.title}
+              class="idx-row group grid grid-cols-[1fr_auto] items-center gap-4 py-6 sm:grid-cols-[84px_minmax(0,1fr)_auto_44px] sm:gap-6 sm:py-7"
+            >
+              <span class="hidden font-mono text-[13px] tracking-[0.08em] text-[var(--ink-3)] tabular-nums sm:block">
+                NO.{no}
+              </span>
+
+              <div class="min-w-0">
+                <div class="mb-1 flex items-center gap-2 sm:hidden">
+                  <span class="font-mono text-[11px] text-[var(--ink-3)]">NO.{no}</span>
+                  <span class="text-[11px] text-[var(--hat)]">{video.data.series}</span>
+                </div>
+                <h3 class="idx-row-title font-display text-[17.5px] font-semibold leading-snug text-[var(--ink)] sm:text-[20px]">
+                  {video.data.title}
+                </h3>
+                <p class="mt-1.5 line-clamp-1 text-[13.5px] text-[var(--ink-2)]">
+                  {video.data.description}
+                </p>
+              </div>
+
+              <div class="hidden shrink-0 text-right sm:block">
+                <span class="inline-flex rounded-full border border-[var(--edge)] bg-[var(--card)] px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--hat)]">
+                  {video.data.series}
+                </span>
+                <p class="mt-1.5 font-mono text-[11.5px] text-[var(--ink-3)] tabular-nums">
+                  {formatDate(video.data.date)}
+                </p>
+              </div>
+
+              <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-[var(--ink-2)] transition-all duration-200 group-hover:border-[var(--wheat)] group-hover:bg-[var(--slate)] group-hover:text-[var(--slate-ink)] dark:group-hover:bg-[var(--wheat)] dark:group-hover:text-[#1B2326]">
+                →
+              </span>
+            </a>
+          );
+        })
+      }
+
+      <a
+        href="/articles/"
+        class="idx-row group grid grid-cols-[1fr_auto] items-center gap-4 py-6 sm:grid-cols-[84px_minmax(0,1fr)_auto_44px] sm:gap-6"
+      >
+        <span class="hidden font-mono text-[12px] tracking-[0.14em] text-[var(--hat)] sm:block">ALL</span>
+        <span class="font-display text-[16.5px] font-medium text-[var(--ink-2)] transition-colors group-hover:text-[var(--ink)]">
+          查看全部文章与卡片视图（{videos.length} 篇）
+        </span>
+        <span class="hidden text-xs text-[var(--ink-3)] sm:block">筛选 · 搜索</span>
+        <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--edge)] text-[var(--ink-2)] transition-colors group-hover:border-[var(--wheat)] group-hover:text-[var(--hat)]">
+          ↗
+        </span>
+      </a>
     </div>
   </section>
 
-  <!-- Playlist Filter Bar & Video Grid -->
-  <section aria-label="视频列表" class="pt-8">
-    <div
-      class="mb-7 flex items-center gap-2 overflow-x-auto pb-1"
-      role="tablist"
-      aria-label="按专题筛选"
-      data-series-filters
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected="true"
-        data-filter-series="all"
-        class="shrink-0 cursor-pointer rounded-md border border-[var(--color-text)] bg-[var(--color-text)] px-3 py-1.5 text-xs font-medium text-[var(--color-bg)] transition-colors"
+  <!-- 3. Curated Resources Preview -->
+  <section id="res" class="py-16 sm:py-22">
+    <div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <span class="eyebrow">资源 · 拿去就能用</span>
+        <h2 class="mt-3 font-display text-[clamp(1.85rem,3.6vw,3rem)] font-semibold tracking-[0.04em] text-[var(--ink)]">
+          视频里提到的 都在这里
+        </h2>
+      </div>
+      <a
+        href="/resources/"
+        class="inline-flex items-center gap-1.5 self-start text-[13.5px] font-medium text-[var(--hat)] transition-colors hover:text-[var(--gold)] sm:self-auto"
       >
-        全部 <span class="ml-1 font-mono opacity-75">{videos.length}</span>
-      </button>
+        <span>全部资源（{CURATED_RESOURCES.length}）</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+
+    <div class="rr-list">
       {
-        seriesList.map((s) => (
-          <button
-            type="button"
-            role="tab"
-            aria-selected="false"
-            data-filter-series={s.name}
-            class="shrink-0 cursor-pointer rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]"
-          >
-            {s.name}
-            <span class="ml-1 font-mono text-[var(--color-text-muted)]">
-              {s.count}
+        previewResources.map((item) => (
+          <div class="rr-item grid grid-cols-1 items-center gap-3 py-5 sm:grid-cols-[88px_minmax(0,1fr)_auto] sm:gap-6 sm:py-6">
+            <span class="font-mono text-[11.5px] font-medium tracking-[0.06em] text-[var(--hat)]">
+              {RESOURCE_CATEGORY_LABEL[item.category]}
             </span>
-          </button>
+
+            <div class="min-w-0">
+              <a
+                href={`/resources/#${item.id}`}
+                class="font-display text-[17px] font-semibold text-[var(--ink)] transition-colors hover:text-[var(--hat)]"
+              >
+                {item.title}
+              </a>
+              <p class="mt-1 line-clamp-1 text-[13.5px] text-[var(--ink-2)]">
+                {item.summary}
+              </p>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-4">
+              {item.copyText && (
+                <button
+                  type="button"
+                  data-copy-text={item.copyText}
+                  class="cursor-pointer border-b border-[var(--wheat)] pb-0.5 text-[13px] font-medium text-[var(--hat)] transition-colors hover:text-[var(--gold)]"
+                >
+                  复制
+                </button>
+              )}
+              <a
+                href={`/resources/#${item.id}`}
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-xs text-[var(--ink-2)] transition-colors hover:border-[var(--wheat)] hover:text-[var(--hat)]"
+                aria-label={`查看 ${item.title}`}
+              >
+                →
+              </a>
+            </div>
+          </div>
         ))
       }
     </div>
 
-    <div class={gridClass} data-video-grid>
-      {videos.map((video) => <VideoCard video={video} />)}
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--ink-2)]">
+      <div class="flex flex-wrap items-center gap-5 font-mono text-xs tabular-nums">
+        <span>排障命令 <strong class="ml-1 text-[var(--ink)]">{commandCount}</strong></span>
+        <span>AI 提示词 <strong class="ml-1 text-[var(--ink)]">{promptCount}</strong></span>
+        <span>工具与规范 <strong class="ml-1 text-[var(--ink)]">{otherCount}</strong></span>
+      </div>
+      <a
+        href="/resources/"
+        class="border-b border-[var(--edge)] pb-0.5 text-[13px] transition-colors hover:border-[var(--wheat)] hover:text-[var(--hat)]"
+      >
+        打开完整资源库并按期筛选 ↗
+      </a>
+    </div>
+  </section>
+
+  <!-- 4. About Pull-Quote -->
+  <section id="about" class="py-18 sm:py-24">
+    <div class="mx-auto max-w-[980px]">
+      <span
+        aria-hidden="true"
+        class="block font-display text-[clamp(4.5rem,9vw,8rem)] leading-[0.7] text-[var(--wheat)]/75 select-none"
+      >
+        “
+      </span>
+      <blockquote class="mt-3 font-display text-[clamp(1.45rem,2.9vw,2.45rem)] font-medium leading-[1.6] tracking-[0.02em] text-[var(--ink)]">
+        测速软件跑满千兆不代表真千兆，网上抄来的黑盒脚本也解决不了断流。这里不讲玄学，只从抓包和协议出发，把每期视频的排障命令与参数整理成拿来就能跑的手册。
+      </blockquote>
+
+      <div class="mt-10 flex flex-col justify-between gap-6 border-t border-[var(--line)] pt-7 sm:flex-row sm:items-center">
+        <div class="flex items-center gap-4">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--slate)] font-display text-base font-semibold text-[var(--slate-ink)]">
+            薛
+          </div>
+          <div>
+            <p class="font-display text-[15.5px] font-semibold text-[var(--ink)]">
+              {SITE.author}
+              <span class="ml-2 font-mono text-xs font-normal text-[var(--ink-3)]">{SITE.youtubeHandle}</span>
+            </p>
+            <p class="text-xs text-[var(--ink-2)]">家庭网络排错 · OpenWrt · IPTV · 自建服务</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="/about/" class="btn-ghost h-10 px-4 text-[13px]">关于与实验环境</a>
+          <a href="/about/#contact" class="btn-primary h-10 px-4 text-[13px]">写信给我</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 3D Topic Bookshelf -->
+  <section id="topics" class="py-16 sm:py-22">
+    <div class="mb-12">
+      <span class="eyebrow">专题 · 四个方向</span>
+      <h2 class="mt-3 font-display text-[clamp(1.85rem,3.6vw,3rem)] font-semibold tracking-[0.04em] text-[var(--ink)]">
+        挑一本 开始探索
+      </h2>
     </div>
 
-    <p
-      data-empty-state
-      class="hidden rounded-lg border border-dashed border-[var(--color-border)] py-16 text-center text-sm text-[var(--color-text-muted)]"
-    >
-      该专题下暂时没有已发布的视频。
-    </p>
+    <!-- Desktop 3D Bookshelf -->
+    <div class="shelf3d-stage hidden md:block">
+      <div class="mx-auto flex max-w-[920px] items-end justify-center gap-9 px-6">
+        {
+          SERIES_LIST.map((name, idx) => {
+            const meta = SERIES_META[name];
+            const count = seriesCounts.get(name) ?? 0;
+            const heights = ["h-[340px]", "h-[318px]", "h-[332px]", "h-[304px]"];
+            return (
+              <a
+                href={`/playlists/#${meta.slug}`}
+                class:list={[
+                  "bk-3d group relative block w-[98px] shrink-0 focus:outline-none",
+                  heights[idx % heights.length],
+                ]}
+                aria-label={`${name}（${count > 0 ? `${count} 期` : "筹备中"}）`}
+              >
+                <!-- Spine -->
+                <div
+                  class="bk-3d-spine flex h-full w-full flex-col items-center justify-between px-2 py-6 text-[#F5F1E7]"
+                  style={`background: linear-gradient(160deg, ${meta.spineColor} 0%, color-mix(in srgb, ${meta.spineColor} 78%, #10171A) 100%);`}
+                >
+                  <div class="w-full space-y-1">
+                    <div class="h-[2px] w-full bg-[#D8B681]/80"></div>
+                    <div class="h-px w-full bg-[#D8B681]/40"></div>
+                  </div>
+
+                  <span class="font-display text-4xl font-semibold text-[#EBC98C] drop-shadow-xs">
+                    {meta.char}
+                  </span>
+
+                  <span
+                    class="font-display text-[15px] tracking-[0.22em] text-[#F5F1E7]/92"
+                    style="writing-mode: vertical-rl;"
+                  >
+                    {name}
+                  </span>
+
+                  <div class="space-y-1 text-center">
+                    <span class="block font-mono text-[11px] text-[#EBC98C]/85">
+                      0{idx + 1}
+                    </span>
+                    <div class="h-[2px] w-10 bg-[#D8B681]/65"></div>
+                  </div>
+                </div>
+
+                <!-- 3D Front Cover revealed on hover -->
+                <div
+                  class="bk-3d-cover absolute top-0 left-full flex h-full w-[220px] flex-col justify-between p-5 text-[#F5F1E7]"
+                  style={`background: linear-gradient(145deg, ${meta.spineColor} 0%, color-mix(in srgb, ${meta.spineColor} 72%, #0E1417) 100%);`}
+                >
+                  <span class="font-mono text-[10px] tracking-[0.2em] text-[#EBC98C]">
+                    TOPIC 0{idx + 1}
+                  </span>
+                  <div>
+                    <h3 class="font-display text-xl font-semibold text-[#F5F1E7]">
+                      {name}
+                    </h3>
+                    <p class="mt-2 line-clamp-4 text-xs leading-relaxed text-[#F5F1E7]/80">
+                      {meta.description}
+                    </p>
+                  </div>
+                  <div class="flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-[#EBC98C]">
+                    <span>{count > 0 ? `${count} 期内容` : "筹备中"}</span>
+                    <span>翻阅 →</span>
+                  </div>
+                </div>
+              </a>
+            );
+          })
+        }
+      </div>
+      <div class="shelf3d-plank mx-auto max-w-[1000px]"></div>
+    </div>
+
+    <!-- Mobile Responsive Grid -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:hidden">
+      {
+        SERIES_LIST.map((name, idx) => {
+          const meta = SERIES_META[name];
+          const count = seriesCounts.get(name) ?? 0;
+          return (
+            <a
+              href={`/playlists/#${meta.slug}`}
+              class="flex flex-col justify-between rounded-2xl p-5 text-[#F5F1E7] shadow-card transition-transform hover:-translate-y-0.5"
+              style={`background: linear-gradient(145deg, ${meta.spineColor} 0%, color-mix(in srgb, ${meta.spineColor} 78%, #10171A) 100%);`}
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] text-[#EBC98C]">0{idx + 1}</span>
+                <span class="font-display text-2xl font-semibold text-[#EBC98C]">{meta.char}</span>
+              </div>
+              <h3 class="mt-5 font-display text-lg font-semibold">{name}</h3>
+              <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#F5F1E7]/80">
+                {meta.description}
+              </p>
+              <div class="mt-4 flex items-center justify-between border-t border-white/15 pt-3 text-xs text-[#EBC98C]">
+                <span>{count > 0 ? `${count} 期内容` : "筹备中"}</span>
+                <span>翻阅 →</span>
+              </div>
+            </a>
+          );
+        })
+      }
+    </div>
   </section>
+
+  <!-- 6. Channels Grid -->
+  <section id="watch" class="py-16 sm:py-22">
+    <div class="mb-10">
+      <span class="eyebrow">关注 · 同步更新</span>
+      <h2 class="mt-3 font-display text-[clamp(1.85rem,3.6vw,3rem)] font-semibold tracking-[0.04em] text-[var(--ink)]">
+        在这些地方 找到我
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 border-t border-l border-[var(--line)] sm:grid-cols-2 lg:grid-cols-4">
+      {
+        channels.map((ch) => (
+          <a
+            href={ch.href}
+            target={ch.external ? "_blank" : undefined}
+            rel={ch.external ? "noopener noreferrer" : undefined}
+            class="group flex flex-col justify-between border-r border-b border-[var(--line)] bg-[var(--card)]/55 p-7 transition-colors hover:bg-[var(--card)]"
+          >
+            <div class="flex items-center justify-between">
+              <span class="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--paper)] text-[var(--hat)] transition-colors group-hover:border-[var(--wheat)]">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ch.icon}></svg>
+              </span>
+              <span class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--edge)] text-xs text-[var(--ink-2)] transition-all group-hover:border-[var(--wheat)] group-hover:bg-[var(--slate)] group-hover:text-[var(--slate-ink)] dark:group-hover:bg-[var(--wheat)] dark:group-hover:text-[#1B2326]">
+                ↗
+              </span>
+            </div>
+
+            <div class="mt-10">
+              <h3 class="font-display text-lg font-semibold text-[var(--ink)]">{ch.name}</h3>
+              <p class="mt-0.5 font-mono text-[11.5px] text-[var(--hat)]">{ch.handle}</p>
+              <p class="mt-2.5 text-[13px] leading-relaxed text-[var(--ink-2)]">{ch.desc}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Floating cursor-tracking preview thumbnail -->
+  <div id="idx-peek" class="idx-peek" aria-hidden="true">
+    <img id="idx-peek-img" src="" alt="" class="h-full w-full object-cover" />
+  </div>
 </BaseLayout>
 
 <script>
-  const buttons = Array.from(
-    document.querySelectorAll<HTMLButtonElement>("[data-filter-series]")
-  );
-  const cards = Array.from(
-    document.querySelectorAll<HTMLElement>("[data-video-card]")
-  );
-  const emptyState = document.querySelector<HTMLElement>("[data-empty-state]");
-
-  const activeClasses = [
-    "border-[var(--color-text)]",
-    "bg-[var(--color-text)]",
-    "text-[var(--color-bg)]",
-  ];
-  const inactiveClasses = [
-    "border-[var(--color-border)]",
-    "bg-[var(--color-bg)]",
-    "text-[var(--color-text-secondary)]",
-    "hover:border-[var(--color-border-strong)]",
-    "hover:text-[var(--color-text)]",
-  ];
-
-  function applyFilter(series: string, syncUrl = true) {
-    let matched = false;
-    const valid =
-      series === "all" || buttons.some((b) => b.dataset.filterSeries === series);
-    const target = valid ? series : "all";
-
-    for (const btn of buttons) {
-      const isSelected = btn.dataset.filterSeries === target;
-      btn.setAttribute("aria-selected", String(isSelected));
-      const countSpan = btn.querySelector("span");
-      if (isSelected) {
-        btn.classList.remove(...inactiveClasses);
-        btn.classList.add(...activeClasses);
-        countSpan?.classList.remove("text-[var(--color-text-muted)]");
-        countSpan?.classList.add("opacity-75");
-      } else {
-        btn.classList.remove(...activeClasses);
-        btn.classList.add(...inactiveClasses);
-        countSpan?.classList.add("text-[var(--color-text-muted)]");
-        countSpan?.classList.remove("opacity-75");
+  // Image fallback for YouTube maxresdefault placeholder
+  document.querySelectorAll<HTMLImageElement>("img[data-fallback-src]").forEach((img) => {
+    const swap = () => {
+      const fb = img.dataset.fallbackSrc;
+      if (fb && img.src !== fb) {
+        img.removeAttribute("data-fallback-src");
+        img.src = fb;
       }
-    }
-
-    for (const card of cards) {
-      const show = target === "all" || card.dataset.series === target;
-      card.classList.toggle("hidden", !show);
-      if (show) matched = true;
-    }
-
-    emptyState?.classList.toggle("hidden", matched);
-
-    if (syncUrl) {
-      const url = new URL(window.location.href);
-      if (target === "all") url.searchParams.delete("series");
-      else url.searchParams.set("series", target);
-      window.history.replaceState({}, "", url.toString());
-    }
-  }
-
-  for (const btn of buttons) {
-    btn.addEventListener("click", () => {
-      applyFilter(btn.dataset.filterSeries || "all", true);
+    };
+    img.addEventListener("error", swap, { once: true });
+    img.addEventListener("load", () => {
+      if (img.naturalWidth === 120 && img.naturalHeight === 90) swap();
     });
+    if (img.complete && (img.naturalWidth === 0 || (img.naturalWidth === 120 && img.naturalHeight === 90))) {
+      swap();
+    }
+  });
+
+  // One-click copy on resource preview rows
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-text]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const text = btn.dataset.copyText || "";
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const old = btn.textContent;
+        btn.textContent = "已复制";
+        window.setTimeout(() => {
+          btn.textContent = old;
+        }, 1800);
+      } catch {}
+    });
+  });
+
+  // Floating thumbnail peek on desktop hover
+  const peek = document.getElementById("idx-peek");
+  const peekImg = document.getElementById("idx-peek-img") as HTMLImageElement | null;
+  const rows = document.querySelectorAll<HTMLAnchorElement>("[data-peek-src]");
+  let targetX = -999;
+  let targetY = -999;
+  let curX = -999;
+  let curY = -999;
+  let rafId = 0;
+
+  function tick() {
+    if (!peek) return;
+    curX += (targetX - curX) * 0.18;
+    curY += (targetY - curY) * 0.18;
+    peek.style.transform = `translate3d(${curX}px, ${curY}px, 0) scale(1)`;
+    if (Math.abs(targetX - curX) > 0.5 || Math.abs(targetY - curY) > 0.5) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = 0;
+    }
   }
 
-  const initialSeries = new URLSearchParams(window.location.search).get("series");
-  if (initialSeries) {
-    applyFilter(initialSeries, false);
+  if (window.matchMedia("(pointer: fine)").matches && peek && peekImg) {
+    rows.forEach((row) => {
+      row.addEventListener("mouseenter", (e) => {
+        if (document.documentElement.dataset.motion === "calm") return;
+        const src = row.dataset.peekSrc;
+        if (!src) return;
+        if (peekImg.getAttribute("src") !== src) peekImg.src = src;
+        targetX = Math.min(window.innerWidth - 324, e.clientX + 26);
+        targetY = Math.max(88, Math.min(window.innerHeight - 210, e.clientY - 90));
+        if (curX < -500) {
+          curX = targetX;
+          curY = targetY;
+        }
+        peek.classList.add("is-visible");
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      });
+
+      row.addEventListener("mousemove", (e) => {
+        if (!peek.classList.contains("is-visible")) return;
+        targetX = Math.min(window.innerWidth - 324, e.clientX + 26);
+        targetY = Math.max(88, Math.min(window.innerHeight - 210, e.clientY - 90));
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      });
+
+      row.addEventListener("mouseleave", () => {
+        peek.classList.remove("is-visible");
+      });
+    });
   }
 </script>

@@ -1,43 +1,87 @@
+---
+import { CURATED_RESOURCES, RESOURCE_CATEGORY_LABEL } from "../data/resources";
+import { getPublishedVideos } from "../utils/video";
+
+const videos = await getPublishedVideos();
+const searchIndex = [
+  ...videos.map((v) => ({
+    kind: "article" as const,
+    badge: v.data.series,
+    title: v.data.title,
+    desc: v.data.description,
+    url: `/videos/${v.id}/`,
+    keywords: [v.data.title, v.data.description, v.data.series, ...v.data.tags].join(" "),
+  })),
+  ...CURATED_RESOURCES.map((r) => ({
+    kind: "resource" as const,
+    badge: RESOURCE_CATEGORY_LABEL[r.category],
+    title: r.title,
+    desc: r.summary,
+    url: r.url && !r.copyText ? r.url : `/resources/#${r.id}`,
+    external: Boolean(r.url && !r.copyText),
+    keywords: [r.title, r.summary, r.episodeTitle, r.copyText ?? "", ...r.tags].join(" "),
+  })),
+];
+const serializedIndex = JSON.stringify(searchIndex).replace(/</g, "\\u003c");
+---
+
 <dialog
   id="search-modal"
   aria-label="全站搜索"
-  class="m-auto mt-[12vh] w-[calc(100%-2rem)] max-w-xl rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-0 text-[var(--color-text)] shadow-2xl backdrop:bg-zinc-950/45 backdrop:backdrop-blur-xs"
+  class="m-auto mt-[11vh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-[var(--edge)] bg-[var(--card)] p-0 text-[var(--ink)] shadow-float backdrop:bg-[#10171A]/50 backdrop:backdrop-blur-xs"
 >
-  <div class="flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3">
-    <svg class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <div class="flex items-center gap-3 border-b border-[var(--line)] px-5 py-4">
+    <svg class="h-4 w-4 shrink-0 text-[var(--hat)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="8"></circle>
       <path d="m21 21-4.3-4.3"></path>
     </svg>
     <input
       id="search-input"
       type="search"
-      placeholder="搜索视频标题、命令、排障关键词（如 IPTV / msd_lite / MSS）..."
+      placeholder="搜索文章、排障命令、AI 提示词（如 MTU / IPTV / BBR / 光猫）..."
       autocomplete="off"
-      class="w-full bg-transparent text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
+      class="w-full bg-transparent text-[14.5px] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none"
     />
     <button
       type="button"
       data-search-close
-      class="shrink-0 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
+      class="shrink-0 cursor-pointer rounded-full border border-[var(--edge)] bg-[var(--paper)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--ink-2)] hover:text-[var(--ink)]"
     >
       ESC
     </button>
   </div>
 
-  <div
-    id="search-results"
-    class="max-h-[55vh] overflow-y-auto p-3 text-sm"
-  >
-    <p class="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">
-      输入关键词开始检索全部视频与配套实战文档
+  <div id="search-results" class="max-h-[58vh] overflow-y-auto p-3">
+    <p class="px-3 py-8 text-center text-xs text-[var(--ink-3)]">
+      支持即时检索全部文章与命令提示词库，生产构建下自动启用 Pagefind 正文全文索引
     </p>
   </div>
 </dialog>
 
+<script type="application/json" id="site-search-index" set:html={serializedIndex}></script>
+
 <script>
+  interface SearchEntry {
+    kind: "article" | "resource";
+    badge: string;
+    title: string;
+    desc: string;
+    url: string;
+    external?: boolean;
+    keywords: string;
+  }
+
   const dialog = document.getElementById("search-modal") as HTMLDialogElement | null;
   const input = document.getElementById("search-input") as HTMLInputElement | null;
   const resultsEl = document.getElementById("search-results");
+  const indexEl = document.getElementById("site-search-index");
+
+  let localEntries: SearchEntry[] = [];
+  try {
+    localEntries = indexEl ? JSON.parse(indexEl.textContent || "[]") : [];
+  } catch {
+    localEntries = [];
+  }
 
   let pagefind: {
     search: (q: string) => Promise<{
@@ -46,19 +90,27 @@
       }>;
     }>;
   } | null = null;
-  let loadFailed = false;
+  let pfTried = false;
   let debounceTimer: number | undefined;
 
   async function ensurePagefind() {
-    if (pagefind || loadFailed) return pagefind;
+    if (pfTried) return pagefind;
+    pfTried = true;
     try {
-      const pagefindPath = "/pagefind/pagefind.js";
-      pagefind = await import(/* @vite-ignore */ pagefindPath);
+      const path = "/pagefind/pagefind.js";
+      pagefind = await import(/* @vite-ignore */ path);
       return pagefind;
     } catch {
-      loadFailed = true;
       return null;
     }
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function openSearch() {
@@ -98,34 +150,72 @@
       const q = input.value.trim();
       if (!q) {
         resultsEl.innerHTML =
-          '<p class="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">输入关键词开始检索全部视频与配套实战文档</p>';
+          '<p class="px-3 py-8 text-center text-xs text-[var(--ink-3)]">支持即时检索全部文章与命令提示词库，生产构建下自动启用 Pagefind 正文全文索引</p>';
         return;
       }
-      const pf = await ensurePagefind();
-      if (!pf) {
-        resultsEl.innerHTML =
-          '<p class="px-3 py-6 text-center text-xs leading-relaxed text-[var(--color-text-muted)]">本地开发模式未生成搜索索引，请先运行 <code class="rounded bg-[var(--color-surface-hover)] px-1.5 py-0.5 font-mono">npm run build && npm run preview</code> 体验全文搜索。</p>';
-        return;
-      }
-      const search = await pf.search(q);
-      if (search.results.length === 0) {
-        resultsEl.innerHTML =
-          '<p class="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">未找到匹配内容，换个关键词试试</p>';
-        return;
-      }
-      const items = await Promise.all(
-        search.results.slice(0, 8).map((r) => r.data())
-      );
-      resultsEl.innerHTML = items
-        .map(
-          (item) => `
-          <a href="${item.url}" class="block rounded-lg px-3 py-2.5 transition-colors hover:bg-[var(--color-surface-hover)]">
-            <div class="font-medium text-[var(--color-text)]">${item.meta?.title || item.url}</div>
-            ${item.excerpt ? `<p class="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)] [&>mark]:rounded-xs [&>mark]:bg-[var(--color-accent-soft)] [&>mark]:px-0.5 [&>mark]:text-[var(--color-accent)]">${item.excerpt}</p>` : ""}
-          </a>
-        `
-        )
+
+      const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const localMatches = localEntries.filter((entry) => {
+        const hay = entry.keywords.toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      });
+
+      const localHtml = localMatches
+        .slice(0, 8)
+        .map((item) => {
+          const targetAttr = item.external
+            ? ' target="_blank" rel="noopener noreferrer"'
+            : "";
+          return `
+            <a href="${escapeHtml(item.url)}"${targetAttr} class="group flex items-start justify-between gap-4 rounded-xl px-3.5 py-3 transition-colors hover:bg-[var(--paper-2)]">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="shrink-0 rounded-full border border-[var(--edge)] bg-[var(--paper)] px-2 py-0.5 text-[10px] font-medium text-[var(--hat)]">${escapeHtml(item.badge)}</span>
+                  <span class="font-display text-[14.5px] font-semibold text-[var(--ink)] group-hover:text-[var(--hat)]">${escapeHtml(item.title)}</span>
+                </div>
+                <p class="mt-1 line-clamp-1 text-xs text-[var(--ink-2)]">${escapeHtml(item.desc)}</p>
+              </div>
+              <span class="mt-1 shrink-0 text-xs text-[var(--ink-3)] group-hover:text-[var(--hat)]">${item.external ? "↗" : "→"}</span>
+            </a>`;
+        })
         .join("");
-    }, 150);
+
+      let pfHtml = "";
+      const pf = await ensurePagefind();
+      if (pf) {
+        const res = await pf.search(q);
+        const seen = new Set(localMatches.map((m) => m.url));
+        const extra = (
+          await Promise.all(res.results.slice(0, 6).map((r) => r.data()))
+        ).filter((r) => !seen.has(r.url));
+
+        if (extra.length > 0) {
+          pfHtml = `
+            <div class="mt-2 border-t border-[var(--line)] pt-2">
+              <p class="px-3.5 py-1.5 text-[10px] font-medium tracking-[0.16em] text-[var(--ink-3)]">正文匹配</p>
+              ${extra
+                .map(
+                  (item) => `
+                  <a href="${escapeHtml(item.url)}" class="block rounded-xl px-3.5 py-2.5 transition-colors hover:bg-[var(--paper-2)]">
+                    <div class="font-display text-sm font-semibold text-[var(--ink)]">${escapeHtml(item.meta?.title || item.url)}</div>
+                    ${item.excerpt ? `<p class="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--ink-2)] [&>mark]:rounded-xs [&>mark]:bg-[var(--wheat-soft)] [&>mark]:px-0.5 [&>mark]:text-[var(--ink)]">${item.excerpt}</p>` : ""}
+                  </a>`
+                )
+                .join("")}
+            </div>`;
+        }
+      }
+
+      if (!localHtml && !pfHtml) {
+        resultsEl.innerHTML =
+          '<p class="px-3 py-8 text-center text-xs text-[var(--ink-3)]">未找到匹配内容，试试关键词：CGNAT、MTU、IPTV、BBR、光猫</p>';
+        return;
+      }
+
+      resultsEl.innerHTML = localHtml + pfHtml;
+      resultsEl.querySelectorAll("a").forEach((a) => {
+        a.addEventListener("click", () => closeSearch());
+      });
+    }, 120);
   });
 </script>

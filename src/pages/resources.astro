@@ -1,0 +1,385 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE } from "../config/site";
+import {
+  CURATED_RESOURCES,
+  RESOURCE_CATEGORIES,
+  RESOURCE_CATEGORY_LABEL,
+} from "../data/resources";
+
+const episodesMap = new Map<string, string>();
+for (const r of CURATED_RESOURCES) {
+  if (!episodesMap.has(r.episodeSlug)) {
+    episodesMap.set(r.episodeSlug, r.episodeTitle);
+  }
+}
+const episodes = Array.from(episodesMap.entries());
+
+const categoryCounts = new Map<string, number>();
+for (const r of CURATED_RESOURCES) {
+  categoryCounts.set(r.category, (categoryCounts.get(r.category) ?? 0) + 1);
+}
+---
+
+<BaseLayout
+  title="资源库"
+  description="汇总每期视频的排障命令、AI 诊断提示词、开源工具与权威协议规范，支持即时筛选与一键复制。"
+>
+  <section class="pt-12 pb-6 sm:pt-16">
+    <span class="eyebrow">资源 · 拿去就能用</span>
+    <div class="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <h1 class="font-display text-[clamp(2rem,4vw,3.4rem)] font-semibold tracking-[0.04em] text-[var(--ink)]">
+          资源库
+          <span class="ml-2 font-mono text-base font-normal text-[var(--ink-3)] sm:text-lg">
+            {CURATED_RESOURCES.length} 项
+          </span>
+        </h1>
+        <p class="mt-2 max-w-2xl text-[14.5px] text-[var(--ink-2)]">
+          从已发布视频中精炼出的可直接复制命令、完整 AI 诊断提示词、开源工具与 IETF/ITU-T 规范文档。点击条目即可展开代码全文。
+        </p>
+      </div>
+
+      <a
+        href={SITE.githubRepoUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-ghost h-10 shrink-0 self-start px-4 text-[13px] sm:self-auto"
+      >
+        GitHub 仓库 ↗
+      </a>
+    </div>
+
+    <!-- Filter Bar (Hairline Editorial) -->
+    <div class="mt-9 flex flex-col gap-4 border-b border-[var(--line)] pb-4 lg:flex-row lg:items-center lg:justify-between">
+      <div
+        class="flex items-center gap-5 overflow-x-auto pb-1"
+        role="tablist"
+        aria-label="资源分类"
+      >
+        {
+          RESOURCE_CATEGORIES.map((cat, idx) => {
+            const count =
+              cat.key === "all"
+                ? CURATED_RESOURCES.length
+                : categoryCounts.get(cat.key) ?? 0;
+            return (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={idx === 0 ? "true" : "false"}
+                data-cat-tab={cat.key}
+                class:list={[
+                  "relative shrink-0 cursor-pointer pb-2 text-[14px] font-medium transition-colors",
+                  idx === 0
+                    ? "text-[var(--ink)]"
+                    : "text-[var(--ink-2)] hover:text-[var(--ink)]",
+                ]}
+              >
+                {cat.label}
+                <span class="ml-1 font-mono text-xs text-[var(--ink-3)]">{count}</span>
+                <span
+                  data-cat-bar
+                  class:list={[
+                    "absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[var(--wheat)]",
+                    idx === 0 ? "" : "hidden",
+                  ]}
+                />
+              </button>
+            );
+          })
+        }
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <select
+          data-episode-filter
+          aria-label="按所属视频筛选"
+          class="cursor-pointer rounded-full border border-[var(--edge)] bg-[var(--card)] px-3.5 py-1.5 text-[13px] text-[var(--ink)] focus:border-[var(--wheat)] focus:outline-none"
+        >
+          <option value="all">全部期数</option>
+          {
+            episodes.map(([slug, title]) => (
+              <option value={slug}>{title}</option>
+            ))
+          }
+        </select>
+
+        <label class="relative flex items-center border-b border-[var(--edge)] pb-1.5 sm:w-56 focus-within:border-[var(--wheat)]">
+          <svg class="mr-2 h-3.5 w-3.5 shrink-0 text-[var(--ink-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            type="search"
+            data-res-search
+            placeholder="搜索命令 / 关键词（/）"
+            class="w-full bg-transparent text-[13.5px] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none"
+          />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hairline Accordion Resource Rows -->
+  <section aria-label="资源列表" class="rr-list border-t-0">
+    {
+      CURATED_RESOURCES.map((item) => {
+        const hasCopy = Boolean(item.copyText);
+        const searchBlob = [
+          item.title,
+          item.summary,
+          item.episodeTitle,
+          item.copyText ?? "",
+          ...item.tags,
+        ]
+          .join(" ")
+          .toLowerCase();
+
+        return (
+          <article
+            id={item.id}
+            data-res-item
+            data-category={item.category}
+            data-episode={item.episodeSlug}
+            data-search={searchBlob}
+            class="rr-item scroll-mt-24 transition-colors"
+          >
+            <div class="grid grid-cols-1 gap-3 py-5 sm:grid-cols-[92px_minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:py-6">
+              <div class="flex items-center gap-2 sm:flex-col sm:items-start sm:gap-1">
+                <span class="font-mono text-[11.5px] font-medium tracking-[0.04em] text-[var(--hat)]">
+                  {RESOURCE_CATEGORY_LABEL[item.category]}
+                </span>
+                <span class="font-mono text-[10.5px] text-[var(--ink-3)]">
+                  #{item.tags[0]}
+                </span>
+              </div>
+
+              <div class="min-w-0">
+                {hasCopy ? (
+                  <button
+                    type="button"
+                    data-accordion-toggle
+                    aria-expanded="false"
+                    class="group flex w-full cursor-pointer flex-col text-left"
+                  >
+                    <span class="font-display text-[17.5px] font-semibold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--hat)]">
+                      {item.title}
+                    </span>
+                    <span class="mt-1 line-clamp-2 text-[13.5px] text-[var(--ink-2)]">
+                      {item.summary}
+                    </span>
+                  </button>
+                ) : (
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="group block"
+                  >
+                    <h2 class="font-display text-[17.5px] font-semibold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--hat)]">
+                      {item.title}
+                    </h2>
+                    <p class="mt-1 line-clamp-2 text-[13.5px] text-[var(--ink-2)]">
+                      {item.summary}
+                    </p>
+                  </a>
+                )}
+              </div>
+
+              <div class="flex shrink-0 items-center gap-3">
+                {hasCopy ? (
+                  <>
+                    <button
+                      type="button"
+                      data-copy-btn={item.copyText}
+                      class="cursor-pointer border-b border-[var(--wheat)] pb-0.5 text-[13px] font-medium text-[var(--hat)] transition-colors hover:text-[var(--gold)]"
+                    >
+                      复制
+                    </button>
+                    <button
+                      type="button"
+                      data-accordion-toggle
+                      aria-expanded="false"
+                      class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-[var(--ink-2)] transition-transform duration-200 hover:border-[var(--wheat)] hover:text-[var(--hat)]"
+                      aria-label={`展开 ${item.title}`}
+                    >
+                      <svg data-chevron class="h-3.5 w-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
+                  </>
+                ) : (
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--edge)] bg-[var(--card)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--wheat)] hover:text-[var(--hat)]"
+                  >
+                    <span>前往</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {hasCopy && (
+              <div class="rr-accordion">
+                <div class="rr-accordion-inner">
+                  <div class="pb-6 sm:pl-[116px]">
+                    <div class="code-panel overflow-hidden rounded-2xl">
+                      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--code-line)] px-4 py-2.5">
+                        <div class="flex flex-wrap items-center gap-2 text-[11.5px] text-[#F3ECDD]/70">
+                          <span class="font-mono">{item.id}</span>
+                          <span>·</span>
+                          <span>来源：{item.episodeTitle}</span>
+                        </div>
+                        <button
+                          type="button"
+                          data-copy-pill={item.copyText}
+                          class="copy-pill cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-semibold"
+                        >
+                          复制全文
+                        </button>
+                      </div>
+                      <pre class="overflow-x-auto p-4 font-mono text-[13px] leading-[1.7] whitespace-pre-wrap break-words"><code>{item.copyText}</code></pre>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-3)]">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        {item.tags.map((tag) => (
+                          <span class="rounded-full border border-[var(--line)] bg-[var(--card)] px-2.5 py-0.5 text-[11px] text-[var(--ink-2)]">
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                      <a
+                        href={`/videos/${item.episodeSlug}/`}
+                        class="text-[var(--hat)] hover:text-[var(--gold)] hover:underline underline-offset-4"
+                      >
+                        查看对应视频文档 →
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </article>
+        );
+      })
+    }
+  </section>
+
+  <p
+    data-res-empty
+    class="hidden rounded-2xl border border-dashed border-[var(--edge)] py-16 text-center text-sm text-[var(--ink-2)]"
+  >
+    没有找到匹配的资源，试试更换筛选条件或关键词。
+  </p>
+</BaseLayout>
+
+<script>
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-cat-tab]"));
+  const epSelect = document.querySelector<HTMLSelectElement>("[data-episode-filter]");
+  const searchInput = document.querySelector<HTMLInputElement>("[data-res-search]");
+  const items = Array.from(document.querySelectorAll<HTMLElement>("[data-res-item]"));
+  const emptyState = document.querySelector<HTMLElement>("[data-res-empty]");
+
+  let activeCat = "all";
+
+  function applyFilter() {
+    const ep = epSelect?.value || "all";
+    const q = (searchInput?.value || "").trim().toLowerCase();
+
+    tabs.forEach((t) => {
+      const active = t.dataset.catTab === activeCat;
+      t.setAttribute("aria-selected", String(active));
+      t.classList.toggle("text-[var(--ink)]", active);
+      t.classList.toggle("text-[var(--ink-2)]", !active);
+      t.querySelector("[data-cat-bar]")?.classList.toggle("hidden", !active);
+    });
+
+    let shown = 0;
+    items.forEach((item) => {
+      const catOk = activeCat === "all" || item.dataset.category === activeCat;
+      const epOk = ep === "all" || item.dataset.episode === ep;
+      const textOk = !q || (item.dataset.search || "").includes(q);
+      const visible = catOk && epOk && textOk;
+      item.classList.toggle("hidden", !visible);
+      if (visible) shown++;
+    });
+
+    emptyState?.classList.toggle("hidden", shown > 0);
+  }
+
+  tabs.forEach((t) =>
+    t.addEventListener("click", () => {
+      activeCat = t.dataset.catTab || "all";
+      applyFilter();
+    })
+  );
+
+  epSelect?.addEventListener("change", applyFilter);
+  searchInput?.addEventListener("input", applyFilter);
+
+  // Accordion expand/collapse
+  items.forEach((item) => {
+    const toggles = item.querySelectorAll<HTMLButtonElement>("[data-accordion-toggle]");
+    toggles.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const isOpen = item.classList.toggle("is-open");
+        toggles.forEach((b) => b.setAttribute("aria-expanded", String(isOpen)));
+        const chevron = item.querySelector<SVGElement>("[data-chevron]");
+        if (chevron) chevron.style.transform = isOpen ? "rotate(180deg)" : "";
+      });
+    });
+  });
+
+  // Auto-open item if linked by URL hash
+  if (window.location.hash) {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target?.dataset.resItem !== undefined) {
+      target.classList.add("is-open");
+      const chevron = target.querySelector<SVGElement>("[data-chevron]");
+      if (chevron) chevron.style.transform = "rotate(180deg)";
+    }
+  }
+
+  // Copy handlers
+  async function copyValue(btn: HTMLButtonElement, text: string, doneLabel: string, isPill = false) {
+    try {
+      await navigator.clipboard.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = doneLabel;
+      if (isPill) btn.classList.add("is-done");
+      window.setTimeout(() => {
+        btn.textContent = old;
+        if (isPill) btn.classList.remove("is-done");
+      }, 1800);
+    } catch {}
+  }
+
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-btn]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      void copyValue(btn, btn.dataset.copyBtn || "", "已复制");
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-pill]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      void copyValue(btn, btn.dataset.copyPill || "", "已复制 ✓", true);
+    });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (
+      e.key === "/" &&
+      document.activeElement?.tagName !== "INPUT" &&
+      document.activeElement?.tagName !== "TEXTAREA"
+    ) {
+      e.preventDefault();
+      searchInput?.focus();
+    }
+  });
+</script>

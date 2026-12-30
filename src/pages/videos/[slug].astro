@@ -5,8 +5,11 @@ import YouTubeEmbed from "../../components/YouTubeEmbed.astro";
 import ResourceBar from "../../components/ResourceBar.astro";
 import TableOfContents from "../../components/TableOfContents.astro";
 import GiscusComments from "../../components/GiscusComments.astro";
+import VideoCard from "../../components/VideoCard.astro";
 import {
+  estimateReadingMinutes,
   formatDate,
+  getIssueNumberMap,
   getPublishedVideos,
   getSeriesEpisodes,
   getVideoThumbnail,
@@ -15,17 +18,24 @@ import {
 
 export async function getStaticPaths() {
   const videos = await getPublishedVideos();
+  const issueMap = getIssueNumberMap(videos);
+
   return videos.map((video) => {
     const seriesEps = getSeriesEpisodes(videos, video.data.series);
     const idx = seriesEps.findIndex((v) => v.id === video.id);
+    const related = videos
+      .filter((v) => v.id !== video.id)
+      .slice(0, 3);
     return {
       params: { slug: video.id },
       props: {
         video,
+        issueNo: issueMap.get(video.id) ?? "01",
         prevVideo: idx > 0 ? seriesEps[idx - 1] : null,
         nextVideo: idx >= 0 && idx < seriesEps.length - 1 ? seriesEps[idx + 1] : null,
         seriesIndex: idx + 1,
         seriesTotal: seriesEps.length,
+        relatedVideos: related,
       },
     };
   });
@@ -33,85 +43,127 @@ export async function getStaticPaths() {
 
 interface Props {
   video: VideoEntry;
+  issueNo: string;
   prevVideo: VideoEntry | null;
   nextVideo: VideoEntry | null;
   seriesIndex: number;
   seriesTotal: number;
+  relatedVideos: VideoEntry[];
 }
 
-const { video, prevVideo, nextVideo, seriesIndex, seriesTotal } = Astro.props;
+const {
+  video,
+  issueNo,
+  prevVideo,
+  nextVideo,
+  seriesIndex,
+  seriesTotal,
+  relatedVideos,
+} = Astro.props;
 const { Content, headings } = await render(video);
 const { title, date, description, series, youtubeId, duration, cover, tags, resources } =
   video.data;
 const ogImage = getVideoThumbnail(video) ?? undefined;
+const readMinutes = estimateReadingMinutes(video.body);
+const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
-<BaseLayout title={title} description={description} image={ogImage} type="article">
-  <div class="pt-8 pb-4 sm:pt-10">
-    <!-- Breadcrumb -->
-    <nav
-      aria-label="面包屑导航"
-      class="mb-6 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]"
-    >
-      <a
-        href="/"
-        class="inline-flex items-center gap-1 transition-colors hover:text-[var(--color-text)]"
-      >
-        <span aria-hidden="true">←</span>
-        <span>全部视频</span>
-      </a>
-      <span aria-hidden="true">/</span>
-      <a
-        href={`/?series=${encodeURIComponent(series)}`}
-        class="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]"
-      >
-        {series}
-      </a>
-      {
-        seriesTotal > 1 && (
-          <span class="font-mono tabular-nums">
-            第 {seriesIndex} / {seriesTotal} 期
-          </span>
-        )
-      }
-    </nav>
+<BaseLayout
+  title={title}
+  description={description}
+  image={ogImage}
+  type="article"
+  pageType="article"
+  containerClass="mx-auto w-full max-w-[1280px] flex-1 px-5 sm:px-8 lg:px-10"
+>
+  <!-- Fixed Reading Progress Bar -->
+  <div
+    id="reading-progress"
+    aria-hidden="true"
+    class="fixed top-0 left-0 z-50 h-[3px] w-0 bg-[var(--wheat)] transition-[width] duration-75"
+  ></div>
 
-    <!-- Title & Metadata -->
-    <header class="mb-7 max-w-4xl">
-      <h1 class="text-2xl font-semibold leading-tight tracking-tight text-[var(--color-text)] sm:text-3xl">
+  <!-- Focus Mode Exit Pill -->
+  <button
+    type="button"
+    data-focus-exit
+    class="pointer-events-none fixed top-5 right-6 z-50 -translate-y-2 cursor-pointer rounded-full border border-[var(--edge)] bg-[var(--card)] px-4 py-1.5 text-xs font-medium text-[var(--ink)] opacity-0 shadow-card transition-all duration-200 hover:border-[var(--wheat)]"
+  >
+    退出专注模式
+  </button>
+
+  <div class="pt-8 pb-8 sm:pt-12">
+    <!-- Centered Editorial Article Header -->
+    <header class="mx-auto mb-10 max-w-[840px] text-center">
+      <nav
+        aria-label="面包屑导航"
+        class="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--ink-3)]"
+      >
+        <a href="/" class="transition-colors hover:text-[var(--ink)]">首页</a>
+        <span aria-hidden="true">/</span>
+        <a href="/articles/" class="transition-colors hover:text-[var(--ink)]">文章</a>
+        <span aria-hidden="true">/</span>
+        <a
+          href={`/articles/?series=${encodeURIComponent(series)}`}
+          class="text-[var(--hat)] transition-colors hover:text-[var(--gold)]"
+        >
+          {series}
+        </a>
+      </nav>
+
+      <div class="mb-4 flex items-center justify-center">
+        <span class="eyebrow">
+          {series} · NO.{issueNo}
+        </span>
+      </div>
+
+      <h1 class="font-display text-[clamp(1.85rem,4vw,3.15rem)] font-semibold leading-[1.28] tracking-[0.025em] text-[var(--ink)]">
         {title}
       </h1>
-      <p class="mt-3 text-[15px] leading-relaxed text-[var(--color-text-muted)]">
+
+      <p class="mx-auto mt-5 max-w-[660px] text-[15.5px] leading-[1.9] text-[var(--ink-2)]">
         {description}
       </p>
-      <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--color-text-muted)]">
+
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-[var(--ink-3)]">
         <time datetime={date.toISOString()} class="font-mono tabular-nums">
-          发布于 {formatDate(date)}
+          {formatDate(date)}
         </time>
+        <span class="h-1 w-1 rounded-full bg-[var(--wheat)]" aria-hidden="true"></span>
+        <span class="font-mono tabular-nums">约 {readMinutes} 分钟阅读</span>
         {
           duration && (
             <>
-              <span aria-hidden="true">·</span>
-              <span class="font-mono tabular-nums">视频时长 {duration}</span>
+              <span class="h-1 w-1 rounded-full bg-[var(--wheat)]" aria-hidden="true"></span>
+              <span class="font-mono tabular-nums">视频 {duration}</span>
             </>
           )
         }
         {
-          tags.length > 0 && (
-            <div class="flex flex-wrap items-center gap-1.5">
-              {tags.slice(0, 6).map((tag) => (
-                <span class="rounded bg-[var(--color-surface-hover)] px-1.5 py-0.5 text-[11px] text-[var(--color-text-secondary)]">
-                  #{tag}
-                </span>
-              ))}
-            </div>
+          seriesTotal > 1 && (
+            <>
+              <span class="h-1 w-1 rounded-full bg-[var(--wheat)]" aria-hidden="true"></span>
+              <span class="font-mono tabular-nums">系列 {seriesIndex}/{seriesTotal}</span>
+            </>
           )
         }
       </div>
+
+      {
+        tags.length > 0 && (
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+            {tags.slice(0, 7).map((tag) => (
+              <span class="rounded-full border border-[var(--line)] bg-[var(--card)] px-2.5 py-0.5 text-[11.5px] text-[var(--ink-2)]">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )
+      }
     </header>
 
-    <!-- Video Player & Optional Resource Strip -->
-    <div class="mb-10 space-y-4">
+    <!-- Video Player & Resource Strip -->
+    <div class="mx-auto mb-12 max-w-[920px] space-y-4">
       <YouTubeEmbed
         title={title}
         youtubeId={youtubeId}
@@ -121,60 +173,364 @@ const ogImage = getVideoThumbnail(video) ?? undefined;
       <ResourceBar resources={resources} />
     </div>
 
-    <!-- Article Body + Sticky TOC -->
-    <div class="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,1fr)_220px]">
-      <div class="min-w-0">
+    <!-- 3-Column Pure Paper Reader Layout -->
+    <div class="grid grid-cols-1 gap-10 xl:grid-cols-[200px_minmax(0,1fr)_200px] xl:gap-12">
+      <!-- Left Rail: Sticky Hairline TOC -->
+      <aside data-reading-rail class="hidden xl:block">
+        <TableOfContents headings={headings} variant="desktop" />
+      </aside>
+
+      <!-- Center Prose Column -->
+      <div class="mx-auto w-full min-w-0 max-w-[700px]">
         <TableOfContents headings={headings} variant="mobile" />
 
         <article data-pagefind-body class="prose article-prose">
           <span class="sr-only" data-pagefind-meta="title">{title}</span>
           <Content />
         </article>
-
-        <!-- Same-Series Prev / Next Navigation -->
-        {
-          (prevVideo || nextVideo) && (
-            <nav
-              aria-label="同系列上下期"
-              class="mt-12 grid gap-4 border-t border-[var(--color-border)] pt-8 sm:grid-cols-2"
-            >
-              {prevVideo ? (
-                <a
-                  href={`/videos/${prevVideo.id}/`}
-                  class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-border-strong)]"
-                >
-                  <span class="text-xs text-[var(--color-text-muted)]">
-                    ← 同系列上一期
-                  </span>
-                  <p class="mt-1.5 line-clamp-2 text-sm font-medium text-[var(--color-text)] group-hover:text-[var(--color-accent)]">
-                    {prevVideo.data.title}
-                  </p>
-                </a>
-              ) : (
-                <div class="hidden sm:block" />
-              )}
-
-              {nextVideo && (
-                <a
-                  href={`/videos/${nextVideo.id}/`}
-                  class="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-left transition-colors hover:border-[var(--color-border-strong)] sm:text-right"
-                >
-                  <span class="text-xs text-[var(--color-text-muted)]">
-                    同系列下一期 →
-                  </span>
-                  <p class="mt-1.5 line-clamp-2 text-sm font-medium text-[var(--color-text)] group-hover:text-[var(--color-accent)]">
-                    {nextVideo.data.title}
-                  </p>
-                </a>
-              )}
-            </nav>
-          )
-        }
-
-        <GiscusComments />
       </div>
 
-      <TableOfContents headings={headings} variant="desktop" />
+      <!-- Right Rail: Sticky Reading Toolbar -->
+      <aside data-reading-rail class="hidden xl:block">
+        <div class="sticky top-28 flex flex-col items-start gap-2.5">
+          <p class="mb-1 text-[11px] font-medium tracking-[0.18em] text-[var(--ink-3)]">
+            阅读工具
+          </p>
+
+          <!-- Aa Popover Wrapper -->
+          <div class="relative">
+            <button
+              type="button"
+              data-reader-aa-btn
+              aria-expanded="false"
+              title="字号与字体"
+              class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] font-display text-sm font-semibold text-[var(--ink)] shadow-card transition-colors hover:border-[var(--wheat)] hover:text-[var(--hat)]"
+            >
+              Aa
+            </button>
+
+            <div
+              data-reader-aa-pop
+              class="hidden absolute top-0 right-12 z-40 w-[228px] rounded-2xl border border-[var(--edge)] bg-[var(--card)] p-4 shadow-float"
+            >
+              <div class="space-y-3.5 text-xs">
+                <div>
+                  <p class="mb-2 text-[11px] font-medium tracking-[0.14em] text-[var(--ink-3)]">字号</p>
+                  <div class="grid grid-cols-3 gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)] p-1">
+                    <button type="button" data-reader-size-set="sm" class="cursor-pointer rounded-full py-1 font-medium">小</button>
+                    <button type="button" data-reader-size-set="md" class="cursor-pointer rounded-full py-1 font-medium">标准</button>
+                    <button type="button" data-reader-size-set="lg" class="cursor-pointer rounded-full py-1 font-medium">大</button>
+                  </div>
+                </div>
+                <div>
+                  <p class="mb-2 text-[11px] font-medium tracking-[0.14em] text-[var(--ink-3)]">正文字体</p>
+                  <div class="grid grid-cols-2 gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)] p-1">
+                    <button type="button" data-reader-font-set="sans" class="cursor-pointer rounded-full py-1 font-medium">黑体</button>
+                    <button type="button" data-reader-font-set="serif" class="cursor-pointer rounded-full py-1 font-medium">宋体</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-focus-toggle
+            title="专注阅读"
+            class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-[var(--ink-2)] shadow-card transition-colors hover:border-[var(--wheat)] hover:text-[var(--hat)]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            data-scroll-top
+            title="回到顶部"
+            class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-[var(--ink-2)] shadow-card transition-colors hover:border-[var(--wheat)] hover:text-[var(--hat)]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m18 15-6-6-6 6"></path>
+            </svg>
+          </button>
+
+          <span
+            data-progress-label
+            class="mt-1 pl-1 font-mono text-[11.5px] text-[var(--ink-3)] tabular-nums"
+          >
+            0%
+          </span>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Prev / Next & Comments -->
+    <div class="mx-auto mt-16 max-w-[840px]">
+      {
+        (prevVideo || nextVideo) && (
+          <nav
+            aria-label="同系列上下期"
+            class="grid gap-4 border-t border-[var(--line)] pt-10 sm:grid-cols-2"
+          >
+            {prevVideo ? (
+              <a
+                href={`/videos/${prevVideo.id}/`}
+                class="group rounded-2xl border border-dashed border-[var(--edge)] bg-[var(--card)]/70 p-5 transition-colors hover:border-[var(--wheat)] hover:bg-[var(--card)]"
+              >
+                <span class="font-mono text-[11px] tracking-[0.1em] text-[var(--ink-3)]">
+                  ← 同系列上一期
+                </span>
+                <p class="mt-2 line-clamp-2 font-display text-[15.5px] font-semibold text-[var(--ink)] group-hover:text-[var(--hat)]">
+                  {prevVideo.data.title}
+                </p>
+              </a>
+            ) : (
+              <div class="hidden sm:block" />
+            )}
+
+            {nextVideo && (
+              <a
+                href={`/videos/${nextVideo.id}/`}
+                class="group rounded-2xl border border-dashed border-[var(--edge)] bg-[var(--card)]/70 p-5 text-left transition-colors hover:border-[var(--wheat)] hover:bg-[var(--card)] sm:text-right"
+              >
+                <span class="font-mono text-[11px] tracking-[0.1em] text-[var(--ink-3)]">
+                  同系列下一期 →
+                </span>
+                <p class="mt-2 line-clamp-2 font-display text-[15.5px] font-semibold text-[var(--ink)] group-hover:text-[var(--hat)]">
+                  {nextVideo.data.title}
+                </p>
+              </a>
+            )}
+          </nav>
+        )
+      }
+
+      {
+        relatedVideos.length > 0 && (
+          <section class="mt-14 border-t border-[var(--line)] pt-10">
+            <div class="mb-6 flex items-end justify-between">
+              <h2 class="font-display text-xl font-semibold text-[var(--ink)]">继续阅读</h2>
+              <a href="/articles/" class="text-xs text-[var(--hat)] hover:underline underline-offset-4">
+                全部文章 →
+              </a>
+            </div>
+            <div class="grid gap-5 sm:grid-cols-3">
+              {relatedVideos.map((rel) => <VideoCard video={rel} />)}
+            </div>
+          </section>
+        )
+      }
+
+      <GiscusComments />
     </div>
   </div>
+
+  <!-- Mobile Bottom Reading Dock -->
+  <div
+    data-mobile-dock
+    class="fixed right-4 bottom-5 z-40 flex items-center gap-1 rounded-full border border-[var(--edge)] bg-[var(--glass)] p-1.5 shadow-float backdrop-blur-lg xl:hidden"
+  >
+    {tocItems.length > 0 && (
+      <button
+        type="button"
+        data-mobile-toc-open
+        class="cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--paper-2)]"
+      >
+        目录
+      </button>
+    )}
+    <button
+      type="button"
+      data-reader-aa-mobile
+      class="cursor-pointer rounded-full px-3 py-1.5 font-display text-xs font-semibold text-[var(--ink)] hover:bg-[var(--paper-2)]"
+    >
+      Aa
+    </button>
+    <button
+      type="button"
+      data-scroll-top
+      aria-label="回到顶部"
+      class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-xs text-[var(--ink-2)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]"
+    >
+      ↑
+    </button>
+  </div>
+
+  <!-- Mobile TOC Slide-Up Sheet -->
+  {tocItems.length > 0 && (
+    <div
+      data-mobile-toc-sheet
+      class="fixed inset-0 z-50 hidden items-end bg-[#10171A]/45 backdrop-blur-xs xl:hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="文章目录"
+    >
+      <div class="max-h-[65vh] w-full overflow-y-auto rounded-t-3xl border-t border-[var(--edge)] bg-[var(--card)] p-6 shadow-float">
+        <div class="mb-4 flex items-center justify-between">
+          <span class="font-display text-base font-semibold text-[var(--ink)]">本期目录</span>
+          <button
+            type="button"
+            data-mobile-toc-close
+            class="cursor-pointer rounded-full border border-[var(--edge)] px-3 py-1 text-xs text-[var(--ink-2)]"
+          >
+            关闭
+          </button>
+        </div>
+        <ul class="space-y-2 border-l border-[var(--line)] pl-4 text-sm">
+          {tocItems.map((h) => (
+            <li class={h.depth === 3 ? "pl-3 text-xs" : ""}>
+              <a
+                href={`#${h.slug}`}
+                data-sheet-toc-link
+                class="block py-1 text-[var(--ink-2)] hover:text-[var(--hat)]"
+              >
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )}
 </BaseLayout>
+
+<script>
+  // Reading progress bar & %
+  const progressBar = document.getElementById("reading-progress");
+  const progressLabel = document.querySelector<HTMLElement>("[data-progress-label]");
+  function updateProgress() {
+    const doc = document.documentElement;
+    const scrollable = doc.scrollHeight - doc.clientHeight;
+    const pct = scrollable > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / scrollable) * 100))) : 0;
+    if (progressBar) progressBar.style.width = `${pct}%`;
+    if (progressLabel) progressLabel.textContent = `${pct}%`;
+  }
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  updateProgress();
+
+  // Scroll to top
+  document.querySelectorAll<HTMLButtonElement>("[data-scroll-top]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  // Reader size & font persistence
+  const body = document.body;
+  try {
+    const savedSize = localStorage.getItem("reader-size") || "md";
+    const savedFont = localStorage.getItem("reader-font") || "sans";
+    body.dataset.readerSize = savedSize;
+    body.dataset.readerFont = savedFont;
+  } catch {
+    body.dataset.readerSize = "md";
+    body.dataset.readerFont = "sans";
+  }
+
+  function syncReaderButtons() {
+    const s = body.dataset.readerSize || "md";
+    const f = body.dataset.readerFont || "sans";
+    const isDark = document.documentElement.dataset.theme === "dark";
+
+    const styleBtn = (btn: Element, active: boolean) => {
+      btn.classList.toggle("bg-[var(--slate)]", active && !isDark);
+      btn.classList.toggle("text-[var(--slate-ink)]", active && !isDark);
+      btn.classList.toggle("bg-[var(--wheat)]", active && isDark);
+      btn.classList.toggle("text-[#1B2326]", active && isDark);
+      btn.classList.toggle("text-[var(--ink-2)]", !active);
+    };
+
+    document.querySelectorAll<HTMLButtonElement>("[data-reader-size-set]").forEach((btn) => {
+      styleBtn(btn, btn.dataset.readerSizeSet === s);
+    });
+    document.querySelectorAll<HTMLButtonElement>("[data-reader-font-set]").forEach((btn) => {
+      styleBtn(btn, btn.dataset.readerFontSet === f);
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>("[data-reader-size-set]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.readerSizeSet || "md";
+      body.dataset.readerSize = next;
+      try {
+        localStorage.setItem("reader-size", next);
+      } catch {}
+      syncReaderButtons();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-reader-font-set]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.readerFontSet || "sans";
+      body.dataset.readerFont = next;
+      try {
+        localStorage.setItem("reader-font", next);
+      } catch {}
+      syncReaderButtons();
+    });
+  });
+
+  window.addEventListener("theme-change", syncReaderButtons);
+  syncReaderButtons();
+
+  // Desktop Aa popover
+  const aaBtn = document.querySelector<HTMLButtonElement>("[data-reader-aa-btn]");
+  const aaPop = document.querySelector<HTMLElement>("[data-reader-aa-pop]");
+  aaBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const hidden = aaPop?.classList.contains("hidden");
+    aaPop?.classList.toggle("hidden", !hidden);
+    aaBtn.setAttribute("aria-expanded", String(Boolean(hidden)));
+  });
+  document.addEventListener("click", (e) => {
+    if (
+      aaPop &&
+      !aaPop.classList.contains("hidden") &&
+      !aaPop.contains(e.target as Node) &&
+      !aaBtn?.contains(e.target as Node)
+    ) {
+      aaPop.classList.add("hidden");
+      aaBtn?.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  // Mobile quick font cycle on Aa dock button
+  const mobileAa = document.querySelector<HTMLButtonElement>("[data-reader-aa-mobile]");
+  mobileAa?.addEventListener("click", () => {
+    const order = ["sm", "md", "lg"];
+    const cur = body.dataset.readerSize || "md";
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    body.dataset.readerSize = next;
+    try {
+      localStorage.setItem("reader-size", next);
+    } catch {}
+    syncReaderButtons();
+  });
+
+  // Focus mode toggle
+  const focusBtn = document.querySelector<HTMLButtonElement>("[data-focus-toggle]");
+  const focusExit = document.querySelector<HTMLButtonElement>("[data-focus-exit]");
+  focusBtn?.addEventListener("click", () => body.classList.toggle("is-focus"));
+  focusExit?.addEventListener("click", () => body.classList.remove("is-focus"));
+
+  // Mobile TOC Sheet
+  const tocSheet = document.querySelector<HTMLElement>("[data-mobile-toc-sheet]");
+  const tocOpen = document.querySelector<HTMLButtonElement>("[data-mobile-toc-open]");
+  const tocClose = document.querySelector<HTMLButtonElement>("[data-mobile-toc-close]");
+  const closeSheet = () => {
+    tocSheet?.classList.add("hidden");
+    tocSheet?.classList.remove("flex");
+  };
+  tocOpen?.addEventListener("click", () => {
+    tocSheet?.classList.remove("hidden");
+    tocSheet?.classList.add("flex");
+  });
+  tocClose?.addEventListener("click", closeSheet);
+  tocSheet?.addEventListener("click", (e) => {
+    if (e.target === tocSheet) closeSheet();
+  });
+  tocSheet?.querySelectorAll("[data-sheet-toc-link]").forEach((a) => {
+    a.addEventListener("click", closeSheet);
+  });
+</script>

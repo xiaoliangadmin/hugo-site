@@ -3,31 +3,109 @@ import { SITE } from "../config/site";
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-20 border-t border-[var(--color-border)]">
-  <div
-    class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center sm:px-6"
-  >
-    <p>© {year} {SITE.author} · {SITE.shortTitle}</p>
-    <div class="flex flex-wrap items-center gap-5">
-      <a
-        href={SITE.youtubeChannelUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="transition-colors hover:text-[var(--color-text)]"
-      >
-        YouTube
-      </a>
-      <a
-        href={SITE.githubUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="transition-colors hover:text-[var(--color-text)]"
-      >
-        GitHub
-      </a>
-      <a href={SITE.rssUrl} class="transition-colors hover:text-[var(--color-text)]">
-        RSS
-      </a>
+<footer
+  data-site-footer
+  class="mt-24 border-t border-[var(--line)] transition-opacity duration-300"
+>
+  <div class="mx-auto max-w-[1240px] px-5 pt-16 pb-10 sm:px-8 lg:px-12">
+    <!-- Top CTA Block -->
+    <div class="grid gap-8 border-b border-[var(--line)] pb-14 md:grid-cols-[1.2fr_1fr] md:items-end">
+      <div>
+        <span class="eyebrow">留言 · 选题征集</span>
+        <h2 class="mt-4 font-display text-3xl font-semibold tracking-[0.04em] text-[var(--ink)] sm:text-4xl">
+          想看我测什么、排什么坑？
+        </h2>
+      </div>
+      <div class="space-y-5">
+        <p class="text-[14.5px] leading-relaxed text-[var(--ink-2)]">
+          不管是家庭网络疑难杂症、OpenWrt 配置翻车，还是想验证的新硬件/协议，都欢迎留言或去 GitHub 提 Issue。
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="/about/#contact" class="btn-primary h-11 px-5 text-sm">
+            写下你的问题 <span aria-hidden="true">→</span>
+          </a>
+          <a
+            href={SITE.youtubeChannelUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-ghost h-11 px-5 text-sm"
+          >
+            前往 YouTube 频道
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Column Link Directory -->
+    <div class="grid gap-10 border-b border-[var(--line)] py-12 sm:grid-cols-3">
+      <div>
+        <p class="mb-4 text-[11px] font-medium tracking-[0.2em] text-[var(--ink-3)]">阅读</p>
+        <ul class="space-y-2.5 text-[14px] text-[var(--ink-2)]">
+          <li><a href="/" class="transition-colors hover:text-[var(--hat)]">首页</a></li>
+          <li><a href="/articles/" class="transition-colors hover:text-[var(--hat)]">全部文章</a></li>
+          <li><a href="/playlists/" class="transition-colors hover:text-[var(--hat)]">专题书架</a></li>
+          <li><a href="/resources/" class="transition-colors hover:text-[var(--hat)]">命令与提示词库</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <p class="mb-4 text-[11px] font-medium tracking-[0.2em] text-[var(--ink-3)]">关注</p>
+        <ul class="space-y-2.5 text-[14px] text-[var(--ink-2)]">
+          <li>
+            <a href={SITE.youtubeChannelUrl} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-[var(--hat)]">
+              YouTube {SITE.youtubeHandle}
+            </a>
+          </li>
+          <li>
+            <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-[var(--hat)]">
+              GitHub xiaoliangadmin
+            </a>
+          </li>
+          <li>
+            <a href={SITE.githubRepoUrl} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-[var(--hat)]">
+              站点源码仓库
+            </a>
+          </li>
+          <li><a href={SITE.rssUrl} class="transition-colors hover:text-[var(--hat)]">RSS 订阅</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <p class="mb-4 text-[11px] font-medium tracking-[0.2em] text-[var(--ink-3)]">关于</p>
+        <ul class="space-y-2.5 text-[14px] text-[var(--ink-2)]">
+          <li><a href="/about/" class="transition-colors hover:text-[var(--hat)]">关于{SITE.title}</a></li>
+          <li><a href="/about/#lab" class="transition-colors hover:text-[var(--hat)]">当前实验环境</a></li>
+          <li><a href="/about/#contact" class="transition-colors hover:text-[var(--hat)]">纠错与联系</a></li>
+          <li><a href="/sitemap-index.xml" class="transition-colors hover:text-[var(--hat)]">Sitemap</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Centerpiece Signature Mark -->
+    <div class="py-14 text-center">
+      <p class="font-display text-[clamp(2rem,5vw,4rem)] font-semibold tracking-[0.14em] text-[var(--ink)]/90">
+        {SITE.title}
+      </p>
+      <div class="mx-auto mt-4 flex max-w-md items-center justify-center gap-4 text-[11px] tracking-[0.24em] text-[var(--hat)]">
+        <span class="h-px flex-1 bg-[var(--wheat)]/60"></span>
+        <span>NETLABNOTE</span>
+        <span class="h-px flex-1 bg-[var(--wheat)]/60"></span>
+      </div>
+      <p class="mt-3 text-[12px] tracking-[0.2em] text-[var(--ink-3)]">
+        {SITE.tagline}
+      </p>
+    </div>
+
+    <!-- Legal Bottom Bar -->
+    <div class="flex flex-col items-center justify-between gap-4 border-t border-[var(--line)] pt-7 text-[12px] text-[var(--ink-3)] sm:flex-row">
+      <p>© {year} {SITE.author} · {SITE.shortTitle}</p>
+      <div class="flex flex-wrap items-center gap-5">
+        <a href={SITE.rssUrl} class="transition-colors hover:text-[var(--ink)]">RSS Feed</a>
+        <a href="/sitemap-index.xml" class="transition-colors hover:text-[var(--ink)]">Sitemap</a>
+        <a href={SITE.githubRepoUrl} target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-[var(--ink)]">
+          Source Code
+        </a>
+      </div>
     </div>
   </div>
 </footer>

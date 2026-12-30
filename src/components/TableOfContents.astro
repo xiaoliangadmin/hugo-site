@@ -16,20 +16,20 @@ const showDesktop = variant === "desktop" || variant === "both";
   items.length > 0 && (
     <>
       {showMobile && (
-        <details class="mb-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] xl:hidden">
-          <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-[var(--color-text)]">
+        <details class="mb-8 rounded-2xl border border-[var(--edge)] bg-[var(--card)] shadow-card xl:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-[var(--ink)]">
             <span>本期目录（{items.length}）</span>
-            <svg class="h-4 w-4 text-[var(--color-text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="h-4 w-4 text-[var(--ink-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m6 9 6 6 6-6" />
             </svg>
           </summary>
-          <nav aria-label="文章目录" class="border-t border-[var(--color-border)] px-4 py-3">
+          <nav aria-label="文章目录" class="border-t border-[var(--line)] px-4 py-3">
             <ul class="space-y-1.5 text-[13.5px]">
               {items.map((h) => (
                 <li class={h.depth === 3 ? "pl-4" : ""}>
                   <a
                     href={`#${h.slug}`}
-                    class="block py-0.5 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)]"
+                    class="block py-0.5 text-[var(--ink-2)] transition-colors hover:text-[var(--hat)]"
                   >
                     {h.text}
                   </a>
@@ -41,31 +41,29 @@ const showDesktop = variant === "desktop" || variant === "both";
       )}
 
       {showDesktop && (
-        <aside class="hidden h-full xl:block">
-          <div class="sticky top-22 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1">
-            <p class="mb-3 text-xs font-semibold tracking-wide text-[var(--color-text-muted)]">
-              本页目录
-            </p>
-            <nav aria-label="本页目录" data-toc-nav>
-              <ul class="space-y-1 border-l border-[var(--color-border)] text-[13px]">
-                {items.map((h) => (
-                  <li>
-                    <a
-                      href={`#${h.slug}`}
-                      data-toc-link={h.slug}
-                      class:list={[
-                        "block -ml-px border-l border-transparent py-1 leading-snug text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)]",
-                        h.depth === 3 ? "pl-6 text-[12.5px]" : "pl-3.5",
-                      ]}
-                    >
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
-        </aside>
+        <div class="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto pr-2">
+          <p class="mb-3 text-[11px] font-medium tracking-[0.18em] text-[var(--ink-3)]">
+            本页目录
+          </p>
+          <nav aria-label="本页目录" data-toc-nav>
+            <ul class="space-y-1 border-l border-[var(--line)] text-[12.5px]">
+              {items.map((h) => (
+                <li>
+                  <a
+                    href={`#${h.slug}`}
+                    data-toc-link={h.slug}
+                    class:list={[
+                      "block -ml-[1.5px] border-l-[2.5px] border-transparent py-1 leading-snug text-[var(--ink-3)] transition-colors hover:text-[var(--ink)]",
+                      h.depth === 3 ? "pl-6 text-[12px]" : "pl-3.5",
+                    ]}
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       )}
     </>
   )
@@ -73,8 +71,8 @@ const showDesktop = variant === "desktop" || variant === "both";
 
 <style is:global>
   [data-toc-link].is-active {
-    border-left-color: var(--color-accent) !important;
-    color: var(--color-text) !important;
+    border-left-color: var(--wheat) !important;
+    color: var(--ink) !important;
     font-weight: 500;
   }
 </style>
@@ -103,12 +101,10 @@ const showDesktop = variant === "desktop" || variant === "both";
           setActive(visible[0].target.id);
         }
       },
-      { rootMargin: "-80px 0px -70% 0px", threshold: 0 }
+      { rootMargin: "-90px 0px -68% 0px", threshold: 0 }
     );
 
     headingEls.forEach((el) => observer.observe(el));
-
-    // Initial active item
     if (headingEls.length > 0) setActive(headingEls[0].id);
   }
 </script>

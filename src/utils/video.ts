@@ -8,6 +8,27 @@ export async function getPublishedVideos(): Promise<VideoEntry[]> {
   return entries.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 
+export function getIssueNumberMap(videos: VideoEntry[]): Map<string, string> {
+  const ordered = [...videos].sort(
+    (a, b) => a.data.date.getTime() - b.data.date.getTime()
+  );
+  const map = new Map<string, string>();
+  ordered.forEach((v, idx) => {
+    map.set(v.id, String(idx + 1).padStart(2, "0"));
+  });
+  return map;
+}
+
+export function estimateReadingMinutes(body?: string): number {
+  if (!body) return 3;
+  const cleaned = body
+    .replace(/```[\s\S]*?```/g, (m) => m.slice(0, 120))
+    .replace(/[#>*_`~[\]()|-]/g, " ")
+    .replace(/\s+/g, "");
+  const minutes = Math.round(cleaned.length / 420);
+  return Math.max(3, minutes);
+}
+
 export function getVideoThumbnail(video: VideoEntry): string | null {
   if (video.data.cover) return video.data.cover;
   if (video.data.youtubeId) {

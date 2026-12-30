@@ -10,6 +10,8 @@ interface Props {
   description?: string;
   image?: string;
   type?: "website" | "article";
+  pageType?: "default" | "article";
+  containerClass?: string;
 }
 
 const {
@@ -17,6 +19,8 @@ const {
   description = SITE.description,
   image,
   type = "website",
+  pageType = "default",
+  containerClass = "mx-auto w-full max-w-[1240px] flex-1 px-5 sm:px-8 lg:px-12",
 } = Astro.props;
 
 const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · YouTube 视频配套文档`;
@@ -29,7 +33,7 @@ const ogImage = image
 ---
 
 <!doctype html>
-<html lang={SITE.locale} data-theme="light">
+<html lang={SITE.locale} data-theme="light" data-type="classic" data-motion="full">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -43,12 +47,20 @@ const ogImage = image
       href={SITE.rssUrl}
     />
 
+    <!-- Editorial Web Fonts (graceful system CJK fallback if offline) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
     <!-- Favicons -->
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#2563eb" />
+    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#94692F" />
 
     <!-- OpenGraph & Twitter -->
     <meta property="og:site_name" content={SITE.title} />
@@ -62,21 +74,29 @@ const ogImage = image
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
 
-    <!-- Anti-FOUC theme init: Light default, explicit dark override -->
+    <!-- Anti-FOUC init: restore theme, typography mode, and motion preference -->
     <script is:inline>
       (function () {
         try {
-          const saved = localStorage.getItem("theme");
-          document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
-        } catch {
+          var root = document.documentElement;
+          var theme = localStorage.getItem("theme");
+          root.dataset.theme = theme === "dark" ? "dark" : "light";
+          var typeMode = localStorage.getItem("site-type");
+          root.dataset.type =
+            typeMode === "book" || typeMode === "modern" ? typeMode : "classic";
+          var motion = localStorage.getItem("site-motion");
+          root.dataset.motion = motion === "calm" ? "calm" : "full";
+        } catch (e) {
           document.documentElement.dataset.theme = "light";
+          document.documentElement.dataset.type = "classic";
+          document.documentElement.dataset.motion = "full";
         }
       })();
     </script>
   </head>
-  <body class="flex min-h-screen flex-col">
+  <body data-page={pageType} class="flex min-h-screen flex-col pt-20">
     <Header />
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
+    <main class={containerClass}>
       <slot />
     </main>
     <Footer />

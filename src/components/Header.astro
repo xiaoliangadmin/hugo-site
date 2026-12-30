@@ -1,153 +1,416 @@
 ---
 import { SITE } from "../config/site";
-import ThemeToggle from "./ThemeToggle.astro";
 
 const pathname = Astro.url.pathname;
 const navItems = [
-  { label: "视频", href: "/" },
-  { label: "播放列表", href: "/playlists/" },
-  { label: "关于", href: "/about/" },
+  { num: "01", label: "首页", href: "/" },
+  { num: "02", label: "文章", href: "/articles/" },
+  { num: "03", label: "专题", href: "/playlists/" },
+  { num: "04", label: "资源", href: "/resources/" },
+  { num: "05", label: "关于", href: "/about/" },
 ];
 
 function isActive(href: string): boolean {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/videos/");
+  if (href === "/") return pathname === "/";
+  if (href === "/articles/") {
+    return pathname.startsWith("/articles/") || pathname.startsWith("/videos/");
+  }
   return pathname.startsWith(href);
 }
 ---
 
 <header
-  class="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/85 backdrop-blur-md"
+  data-site-header
+  class="pointer-events-none fixed inset-x-0 top-0 z-40 flex h-20 items-center justify-center px-3 transition-opacity duration-300 sm:px-6"
 >
-  <div class="mx-auto flex h-15 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-    <div class="flex min-w-0 items-center gap-6">
+  <div
+    data-nav-pill
+    class="nav-pill pointer-events-auto grid h-[58px] w-full max-w-[1240px] grid-cols-[auto_1fr_auto] items-center gap-3 rounded-full px-3.5 sm:px-5 lg:grid-cols-[1fr_auto_1fr]"
+  >
+    <!-- Left Brand -->
+    <div class="flex min-w-0 items-center gap-3">
       <a
         href="/"
-        class="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[var(--color-text)] transition-opacity hover:opacity-80"
+        class="group flex shrink-0 items-center gap-2.5 text-[var(--ink)] transition-opacity hover:opacity-80"
       >
         <span
-          class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-accent)]"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-[var(--hat)] transition-colors group-hover:border-[var(--wheat)]"
           aria-hidden="true"
         >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-            <path d="M8 21h8"></path>
-            <path d="M12 17v4"></path>
-            <path d="m10 8 4 2-4 2V8Z" fill="currentColor" stroke="none"></path>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"></circle>
+            <circle cx="5" cy="7" r="1.8"></circle>
+            <circle cx="19" cy="7" r="1.8"></circle>
+            <circle cx="5" cy="17" r="1.8"></circle>
+            <circle cx="19" cy="17" r="1.8"></circle>
+            <path d="M6.6 8.1 10 10.6M17.4 8.1 14 10.6M6.6 15.9 10 13.4M17.4 15.9 14 13.4" stroke-opacity="0.7"></path>
           </svg>
         </span>
-        <span class="truncate">{SITE.title}</span>
+        <span class="font-display text-[16px] font-semibold tracking-[0.06em] whitespace-nowrap">
+          {SITE.title}
+        </span>
       </a>
+      <span class="hidden h-4 w-px bg-[var(--edge)] xl:block" aria-hidden="true"></span>
+      <span class="hidden truncate text-[12px] tracking-[0.08em] text-[var(--ink-3)] xl:block">
+        {SITE.shortTagline}
+      </span>
+    </div>
 
-      <nav aria-label="主导航" class="hidden items-center gap-1 md:flex">
-        {
-          navItems.map((item) => (
+    <!-- Center Desktop Nav -->
+    <nav aria-label="主导航" class="hidden items-center justify-center gap-1 lg:flex">
+      {
+        navItems.map((item) => {
+          const active = isActive(item.href);
+          return (
             <a
               href={item.href}
-              aria-current={isActive(item.href) ? "page" : undefined}
+              aria-current={active ? "page" : undefined}
               class:list={[
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                isActive(item.href)
-                  ? "bg-[var(--color-surface-hover)] text-[var(--color-text)]"
-                  : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]",
+                "relative rounded-full px-3.5 py-1.5 text-[14px] tracking-[0.04em] transition-colors",
+                active
+                  ? "font-medium text-[var(--ink)]"
+                  : "text-[var(--ink-2)] hover:bg-[var(--paper-2)]/75 hover:text-[var(--ink)]",
               ]}
             >
               {item.label}
+              {active && (
+                <span
+                  aria-hidden="true"
+                  class="absolute bottom-0.5 left-1/2 h-[2.5px] w-4 -translate-x-1/2 rounded-full bg-[var(--wheat)]"
+                />
+              )}
             </a>
-          ))
-        }
-      </nav>
-    </div>
+          );
+        })
+      }
+    </nav>
 
-    <div class="flex shrink-0 items-center gap-2">
-      <button
-        type="button"
-        data-search-open
-        aria-label="搜索视频与文档"
-        class="inline-flex h-8 items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)] cursor-pointer sm:px-3"
+    <!-- Right Control Capsule -->
+    <div class="flex items-center justify-end gap-2">
+      <div
+        class="relative flex h-[42px] items-center rounded-full border border-[var(--edge)] bg-[var(--card)]/90 px-1.5 shadow-[0_1px_2px_rgba(110,86,46,0.05)] backdrop-blur-md"
       >
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.3-4.3"></path>
-        </svg>
-        <span class="hidden sm:inline">搜索</span>
-        <kbd class="hidden rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-text-muted)] sm:inline-block">
-          ⌘K
-        </kbd>
-      </button>
+        <button
+          type="button"
+          data-search-open
+          aria-label="搜索视频与资源"
+          class="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-2.5 text-[12.5px] text-[var(--ink-2)] transition-colors hover:bg-[var(--paper-2)] hover:text-[var(--ink)] sm:px-3"
+        >
+          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span class="hidden sm:inline">搜索</span>
+          <kbd class="hidden rounded border border-[var(--edge)] bg-[var(--paper)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-3)] md:inline-block">
+            Ctrl K
+          </kbd>
+        </button>
 
-      <a
-        href={SITE.youtubeChannelUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="hidden h-8 items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] sm:inline-flex"
-      >
-        <span>YouTube</span>
-        <svg class="h-3 w-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 17 17 7"></path>
-          <path d="M7 7h10v10"></path>
-        </svg>
-      </a>
+        <span class="mx-0.5 h-4 w-px bg-[var(--line)]" aria-hidden="true"></span>
 
-      <ThemeToggle />
+        <!-- Display Settings Trigger -->
+        <button
+          type="button"
+          data-display-toggle
+          aria-label="显示设置"
+          aria-expanded="false"
+          title="外观 / 排版 / 动效"
+          class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--ink-2)] transition-colors hover:bg-[var(--paper-2)] hover:text-[var(--ink)]"
+        >
+          <svg class="h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 5.66-1.41 1.41m14.14-14.14-1.41 1.41"></path>
+          </svg>
+          <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
 
+        <span class="mx-0.5 hidden h-4 w-px bg-[var(--line)] sm:block" aria-hidden="true"></span>
+
+        <!-- GitHub Link -->
+        <a
+          href={SITE.githubRepoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub 仓库"
+          title="GitHub 仓库"
+          class="hidden h-8 w-8 items-center justify-center rounded-full text-[var(--ink-2)] transition-colors hover:bg-[var(--paper-2)] hover:text-[var(--ink)] sm:inline-flex"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
+          </svg>
+        </a>
+
+        <!-- Display Settings Popover -->
+        <div
+          data-display-popover
+          class="hidden absolute top-[calc(100%+12px)] right-0 z-50 w-[264px] rounded-2xl border border-[var(--edge)] bg-[var(--card)] p-4 shadow-float"
+          role="dialog"
+          aria-label="显示设置"
+        >
+          <div class="space-y-3.5 text-[13px]">
+            <div>
+              <p class="mb-2 text-[11px] font-medium tracking-[0.14em] text-[var(--ink-3)]">外观</p>
+              <div class="grid grid-cols-2 gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)] p-1">
+                <button type="button" data-set-theme="light" class="cursor-pointer rounded-full py-1 text-center text-xs font-medium transition-colors">浅色</button>
+                <button type="button" data-set-theme="dark" class="cursor-pointer rounded-full py-1 text-center text-xs font-medium transition-colors">夜读</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="mb-2 text-[11px] font-medium tracking-[0.14em] text-[var(--ink-3)]">排版</p>
+              <div class="grid grid-cols-3 gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)] p-1">
+                <button type="button" data-set-type="classic" class="cursor-pointer rounded-full py-1 text-center text-xs font-medium transition-colors">经典</button>
+                <button type="button" data-set-type="book" class="cursor-pointer rounded-full py-1 text-center text-xs font-medium transition-colors">书卷</button>
+                <button type="button" data-set-type="modern" class="cursor-pointer rounded-full py-1 text-center text-xs font-medium transition-colors">简明</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="mb-2 text-[11px] font-medium tracking-[0.14em] text-[var(--ink-3)]">动效</p>
+              <div class="grid grid-cols-2 gap-1 rounded-full border border-[var(--line)] bg-[var(--paper)] p-1">
+                <button type="button" data-set-motion="full" class="cursor-pointer rounded-full py-1 text-center text-xs font-medium transition-colors">丰富</button>
+                <button type="button" data-set-motion="calm" class="cursor-pointer rounded-full py-1 text-center text-xs font-medium transition-colors">简约</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Drawer Toggle -->
       <button
         type="button"
         data-mobile-menu-toggle
-        aria-label="展开导航菜单"
+        aria-label="打开菜单"
         aria-expanded="false"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--color-border)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] md:hidden cursor-pointer"
+        class="inline-flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)]/90 text-[var(--ink)] shadow-[0_1px_2px_rgba(110,86,46,0.05)] transition-colors hover:bg-[var(--paper-2)] lg:hidden"
       >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="4" x2="20" y1="6" y2="6"></line>
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" x2="20" y1="7" y2="7"></line>
           <line x1="4" x2="20" y1="12" y2="12"></line>
-          <line x1="4" x2="20" y1="18" y2="18"></line>
+          <line x1="4" x2="20" y1="17" y2="17"></line>
         </svg>
       </button>
     </div>
   </div>
-
-  <div
-    data-mobile-menu
-    class="hidden border-t border-[var(--color-border)] bg-[var(--color-bg)] px-4 py-3 md:hidden"
-  >
-    <nav aria-label="移动端导航" class="flex flex-col gap-1">
-      {
-        navItems.map((item) => (
-          <a
-            href={item.href}
-            aria-current={isActive(item.href) ? "page" : undefined}
-            class:list={[
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              isActive(item.href)
-                ? "bg-[var(--color-surface-hover)] text-[var(--color-text)]"
-                : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]",
-            ]}
-          >
-            {item.label}
-          </a>
-        ))
-      }
-      <a
-        href={SITE.youtubeChannelUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="mt-1 flex items-center justify-between rounded-md border border-[var(--color-border)] px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)]"
-      >
-        <span>订阅 YouTube 频道</span>
-        <span aria-hidden="true">↗</span>
-      </a>
-    </nav>
-  </div>
 </header>
 
+<!-- Full-screen Mobile Editorial Drawer -->
+<div
+  data-mobile-drawer
+  class="fixed inset-0 z-50 hidden flex-col justify-between bg-[var(--paper)] px-6 py-6 lg:hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-label="导航菜单"
+>
+  <div class="flex items-center justify-between">
+    <span class="font-display text-lg font-semibold tracking-[0.06em] text-[var(--ink)]">
+      {SITE.title}
+    </span>
+    <button
+      type="button"
+      data-mobile-drawer-close
+      aria-label="关闭菜单"
+      class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-[var(--ink)]"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M18 6 6 18M6 6l12 12"></path>
+      </svg>
+    </button>
+  </div>
+
+  <nav aria-label="移动端主导航" class="my-auto divide-y divide-[var(--line)] border-y border-[var(--line)]">
+    {
+      navItems.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            class:list={[
+              "flex items-baseline gap-5 py-5 transition-colors",
+              active ? "text-[var(--hat)]" : "text-[var(--ink)] hover:text-[var(--hat)]",
+            ]}
+          >
+            <span class="font-mono text-xs text-[var(--ink-3)]">{item.num}</span>
+            <span class="font-display text-2xl font-semibold tracking-[0.06em]">
+              {item.label}
+            </span>
+          </a>
+        );
+      })
+    }
+  </nav>
+
+  <div class="space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <div class="grid flex-1 grid-cols-2 gap-1 rounded-full border border-[var(--edge)] bg-[var(--card)] p-1">
+        <button type="button" data-set-theme="light" class="cursor-pointer rounded-full py-1.5 text-xs font-medium">浅色</button>
+        <button type="button" data-set-theme="dark" class="cursor-pointer rounded-full py-1.5 text-xs font-medium">夜读</button>
+      </div>
+      <div class="grid flex-1 grid-cols-3 gap-1 rounded-full border border-[var(--edge)] bg-[var(--card)] p-1">
+        <button type="button" data-set-type="classic" class="cursor-pointer rounded-full py-1.5 text-xs font-medium">经典</button>
+        <button type="button" data-set-type="book" class="cursor-pointer rounded-full py-1.5 text-xs font-medium">书卷</button>
+        <button type="button" data-set-type="modern" class="cursor-pointer rounded-full py-1.5 text-xs font-medium">简明</button>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between text-xs text-[var(--ink-2)]">
+      <a href={SITE.youtubeChannelUrl} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">
+        YouTube {SITE.youtubeHandle}
+      </a>
+      <a href={SITE.githubRepoUrl} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">
+        GitHub 仓库
+      </a>
+      <a href={SITE.rssUrl} class="underline underline-offset-4">RSS 订阅</a>
+    </div>
+  </div>
+</div>
+
 <script>
-  const toggleBtn = document.querySelector("[data-mobile-menu-toggle]");
-  const menu = document.querySelector("[data-mobile-menu]");
-  if (toggleBtn && menu) {
-    toggleBtn.addEventListener("click", () => {
-      const isOpen = !menu.classList.contains("hidden");
-      menu.classList.toggle("hidden", isOpen);
-      toggleBtn.setAttribute("aria-expanded", String(!isOpen));
+  const navPill = document.querySelector<HTMLElement>("[data-nav-pill]");
+  const displayToggle = document.querySelector<HTMLButtonElement>("[data-display-toggle]");
+  const displayPopover = document.querySelector<HTMLElement>("[data-display-popover]");
+  const drawer = document.querySelector<HTMLElement>("[data-mobile-drawer]");
+  const drawerOpenBtn = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
+  const drawerCloseBtn = document.querySelector<HTMLButtonElement>("[data-mobile-drawer-close]");
+
+  const root = document.documentElement;
+
+  function syncButtons() {
+    const theme = root.dataset.theme === "dark" ? "dark" : "light";
+    const typeMode = root.dataset.type || "classic";
+    const motion = root.dataset.motion || "full";
+
+    const activeBtn = (btn: Element, active: boolean) => {
+      btn.classList.toggle("bg-[var(--slate)]", active && theme === "light");
+      btn.classList.toggle("text-[var(--slate-ink)]", active && theme === "light");
+      btn.classList.toggle("bg-[var(--wheat)]", active && theme === "dark");
+      btn.classList.toggle("text-[#1B2326]", active && theme === "dark");
+      btn.classList.toggle("text-[var(--ink-2)]", !active);
+    };
+
+    document.querySelectorAll<HTMLButtonElement>("[data-set-theme]").forEach((btn) => {
+      activeBtn(btn, btn.dataset.setTheme === theme);
+    });
+    document.querySelectorAll<HTMLButtonElement>("[data-set-type]").forEach((btn) => {
+      activeBtn(btn, btn.dataset.setType === typeMode);
+    });
+    document.querySelectorAll<HTMLButtonElement>("[data-set-motion]").forEach((btn) => {
+      activeBtn(btn, btn.dataset.setMotion === motion);
     });
   }
+
+  document.querySelectorAll<HTMLButtonElement>("[data-set-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.setTheme === "dark" ? "dark" : "light";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("theme", next);
+      } catch {}
+      syncButtons();
+      window.dispatchEvent(new CustomEvent("theme-change", { detail: { theme: next } }));
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-set-type]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.setType || "classic";
+      root.dataset.type = next;
+      try {
+        localStorage.setItem("site-type", next);
+      } catch {}
+      syncButtons();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-set-motion]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.setMotion === "calm" ? "calm" : "full";
+      root.dataset.motion = next;
+      try {
+        localStorage.setItem("site-motion", next);
+      } catch {}
+      syncButtons();
+    });
+  });
+
+  syncButtons();
+
+  // Display popover open/close
+  function closePopover() {
+    displayPopover?.classList.add("hidden");
+    displayToggle?.setAttribute("aria-expanded", "false");
+  }
+
+  displayToggle?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isHidden = displayPopover?.classList.contains("hidden");
+    if (isHidden) {
+      displayPopover?.classList.remove("hidden");
+      displayToggle.setAttribute("aria-expanded", "true");
+    } else {
+      closePopover();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (
+      displayPopover &&
+      !displayPopover.classList.contains("hidden") &&
+      !displayPopover.contains(e.target as Node) &&
+      !displayToggle?.contains(e.target as Node)
+    ) {
+      closePopover();
+    }
+  });
+
+  // Mobile drawer
+  function openDrawer() {
+    if (!drawer) return;
+    drawer.classList.remove("hidden");
+    drawer.classList.add("flex");
+    drawerOpenBtn?.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+    navPill?.classList.remove("is-hidden");
+  }
+
+  function closeDrawer() {
+    if (!drawer) return;
+    drawer.classList.add("hidden");
+    drawer.classList.remove("flex");
+    drawerOpenBtn?.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+  }
+
+  drawerOpenBtn?.addEventListener("click", openDrawer);
+  drawerCloseBtn?.addEventListener("click", closeDrawer);
+  drawer?.querySelectorAll("a").forEach((a) => a.addEventListener("click", closeDrawer));
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closePopover();
+      closeDrawer();
+    }
+  });
+
+  // Scroll glass & hide-on-scroll behavior
+  let lastY = window.scrollY;
+  function onScroll() {
+    if (!navPill) return;
+    const y = window.scrollY;
+    navPill.classList.toggle("is-scrolled", y > 24);
+    const popoverOpen = displayPopover && !displayPopover.classList.contains("hidden");
+    const drawerOpen = drawer && !drawer.classList.contains("hidden");
+    if (y > 180 && y > lastY + 8 && !popoverOpen && !drawerOpen) {
+      navPill.classList.add("is-hidden");
+    } else if (y < lastY - 6 || y <= 80) {
+      navPill.classList.remove("is-hidden");
+    }
+    lastY = y;
+  }
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 </script>
