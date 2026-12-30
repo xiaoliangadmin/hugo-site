@@ -1,0 +1,224 @@
+---
+import { SERIES_LIST, SERIES_META, type SeriesName } from "../config/site";
+
+interface Props {
+  counts: Record<string, number>;
+  mode?: "link" | "drawer";
+  initialSlug?: string;
+}
+
+const { counts, mode = "link", initialSlug = "" } = Astro.props;
+
+const BOOK_DIMS: Record<SeriesName, { w: number; h: number; z: number }> = {
+  "家庭网络排错": { w: 112, h: 416, z: 6 },
+  "IPTV 实战": { w: 100, h: 392, z: 9 },
+  "建站与工具": { w: 108, h: 406, z: 9 },
+  "自建服务": { w: 98, h: 382, z: 6 },
+};
+---
+
+<div
+  class="shelf3d"
+  data-shelf3d
+  data-shelf-mode={mode}
+  data-initial-slug={initialSlug}
+>
+  <div class="shelf3d__row" data-shelf-row>
+    {
+      SERIES_LIST.map((name, idx) => {
+        const meta = SERIES_META[name];
+        const dim = BOOK_DIMS[name];
+        const count = counts[name] ?? 0;
+        const isEmpty = count === 0;
+        const isInitialSelected = mode === "drawer" && meta.slug === initialSlug;
+        const href = `/playlists/#${meta.slug}`;
+
+        return (
+          <a
+            href={href}
+            data-book
+            data-topic-slug={meta.slug}
+            data-topic-name={name}
+            aria-label={`${name}（${isEmpty ? "筹备中" : `${count} 期`}）`}
+            aria-pressed={mode === "drawer" ? isInitialSelected : undefined}
+            class:list={[
+              "bk",
+              isEmpty && "is-empty",
+              isInitialSelected && "is-selected",
+            ]}
+            style={`--c:${meta.spineColor};--w:${dim.w}px;--h:${dim.h}px;--i:${idx};--z:${dim.z}`}
+          >
+            <span class="bk__box">
+              {/* Spine */}
+              <span class="bk__face bk__spine">
+                <i class="bk__band" aria-hidden="true"></i>
+                <b class="bk__g">{meta.char}</b>
+                <span class="bk__name">{name}</span>
+                <span class="bk__no">{String(idx + 1).padStart(2, "0")}</span>
+                <i class="bk__band bk__band--b" aria-hidden="true"></i>
+              </span>
+
+              {/* Top realistic ivory page block */}
+              <span class="bk__face bk__top" aria-hidden="true"></span>
+
+              {/* Back left edge */}
+              <span class="bk__face bk__back" aria-hidden="true"></span>
+
+              {/* Right front cover revealed when pulled out */}
+              <span class="bk__face bk__cover">
+                <b class="bk__cg">{meta.char}</b>
+                <span class="bk__ct">{name}</span>
+                <span class="bk__cd">{meta.description}</span>
+                <span class="bk__cf">
+                  <span class="bk__cn">
+                    {isEmpty ? "筹备中" : `${count} 期`}
+                  </span>
+                  <span class="bk__go">
+                    {mode === "drawer" ? "展开抽屉 ↓" : "打开专题 →"}
+                  </span>
+                </span>
+              </span>
+            </span>
+          </a>
+        );
+      })
+    }
+
+    {/* Minimal gold geometric bookend */}
+    <span class="shelf3d__end" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <path
+          d="M32 58V34M32 34C21 30 11 20 14 11c5 5 11 7 18 4 7 3 13 1 18-4 3 9-7 19-18 23Z"
+          fill="#D8B681"
+          fill-opacity="0.92"
+        />
+        <path
+          d="M32 34V16"
+          stroke="#94692F"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+      </svg>
+    </span>
+  </div>
+
+  <div class="shelf3d__plank" aria-hidden="true"></div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-shelf3d]").forEach((shelf) => {
+    const row = shelf.querySelector<HTMLElement>("[data-shelf-row]");
+    const books = Array.from(shelf.querySelectorAll<HTMLAnchorElement>("[data-book]"));
+    const mode = shelf.dataset.shelfMode || "link";
+    const isFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    function setSelectedBook(slug: string, pullOpen = false, emit = true) {
+      books.forEach((bk) => {
+        const active = bk.dataset.topicSlug === slug;
+        bk.classList.toggle("is-selected", active);
+        bk.classList.toggle("is-open", pullOpen && active);
+        if (mode === "drawer") bk.setAttribute("aria-pressed", String(active));
+      });
+      const matched = books.find((bk) => bk.dataset.topicSlug === slug);
+      if (emit && matched) {
+        window.dispatchEvent(
+          new CustomEvent("topic-drawer-change", {
+            detail: {
+              slug: matched.dataset.topicSlug || "",
+              name: matched.dataset.topicName || "",
+            },
+          })
+        );
+      }
+    }
+
+    // Drawer mode: start with all 4 books standing cleanly (unless URL hash targets one)
+    if (mode === "drawer") {
+      const hashSlug = window.location.hash.replace(/^#/, "");
+      const hasHash = books.some((b) => b.dataset.topicSlug === hashSlug);
+      const startSlug = hasHash ? hashSlug : shelf.dataset.initialSlug || books[0]?.dataset.topicSlug || "";
+      if (startSlug) {
+        setSelectedBook(startSlug, hasHash, false);
+      }
+
+      books.forEach((bk) => {
+        bk.addEventListener("click", (e) => {
+          e.preventDefault();
+          const slug = bk.dataset.topicSlug || "";
+          if (!slug) return;
+          const alreadyOpen = bk.classList.contains("is-open");
+          setSelectedBook(slug, !alreadyOpen, true);
+          const url = new URL(window.location.href);
+          url.hash = slug;
+          window.history.replaceState({}, "", url.toString());
+        });
+      });
+
+      window.addEventListener("hashchange", () => {
+        const nextSlug = window.location.hash.replace(/^#/, "");
+        if (books.some((b) => b.dataset.topicSlug === nextSlug)) {
+          setSelectedBook(nextSlug, true, true);
+        }
+      });
+
+      // Allow drawer quick-switcher pills to keep bookshelf in sync
+      window.addEventListener("topic-drawer-select", (e) => {
+        const detail = (e as CustomEvent<{ slug: string }>).detail;
+        if (detail?.slug) setSelectedBook(detail.slug, false, false);
+      });
+    } else if (!isFinePointer) {
+      // Link mode on touch devices: first tap pulls out cover, second tap navigates
+      books.forEach((bk) => {
+        bk.addEventListener("click", (e) => {
+          if (!bk.classList.contains("is-open")) {
+            e.preventDefault();
+            books.forEach((other) => other.classList.toggle("is-open", other === bk));
+          }
+        });
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!shelf.contains(e.target as Node)) {
+          books.forEach((bk) => bk.classList.remove("is-open"));
+        }
+      });
+    }
+
+    // Pointer-tracking 3D perspective parallax
+    if (isFinePointer && row) {
+      let targetX = 0;
+      let targetY = 0;
+      let curX = 0;
+      let curY = 0;
+      let rafId = 0;
+
+      const animate = () => {
+        curX += (targetX - curX) * 0.12;
+        curY += (targetY - curY) * 0.12;
+        row.style.setProperty("--px", `${curX.toFixed(2)}px`);
+        row.style.setProperty("--py", `${curY.toFixed(2)}px`);
+        if (Math.abs(targetX - curX) > 0.25 || Math.abs(targetY - curY) > 0.25) {
+          rafId = requestAnimationFrame(animate);
+        } else {
+          rafId = 0;
+        }
+      };
+
+      shelf.addEventListener("pointermove", (e) => {
+        if (document.documentElement.dataset.motion === "calm") return;
+        const rect = shelf.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        targetX = Math.max(-120, Math.min(120, nx * 220));
+        targetY = Math.max(-50, Math.min(50, ny * 90));
+        if (!rafId) rafId = requestAnimationFrame(animate);
+      });
+
+      shelf.addEventListener("pointerleave", () => {
+        targetX = 0;
+        targetY = 0;
+        if (!rafId) rafId = requestAnimationFrame(animate);
+      });
+    }
+  });
+</script>

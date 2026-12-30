@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import TopicBookshelf from "../components/TopicBookshelf.astro";
 import { SERIES_LIST, SERIES_META } from "../config/site";
 import {
   formatDate,
@@ -10,161 +11,281 @@ import {
 } from "../utils/video";
 
 const videos = await getPublishedVideos();
+const seriesCountsObj: Record<string, number> = {};
+for (const name of SERIES_LIST) {
+  seriesCountsObj[name] = getSeriesEpisodes(videos, name).length;
+}
+const defaultSlug = SERIES_META[SERIES_LIST[0]].slug;
 ---
 
 <BaseLayout
   title="专题书架"
-  description="按专题整理的家庭网络排错、IPTV 实战、建站工具与自建服务系列视频与配套文档。"
+  description="四个方向，像书架上的四本书。点击任意一本书抽出并展开该专题下的全部视频与配套文档。"
 >
-  <section class="border-b border-[var(--line)] pt-12 pb-9 sm:pt-16">
-    <span class="eyebrow">专题 · 四个方向</span>
-    <h1 class="mt-3 font-display text-[clamp(2rem,4vw,3.4rem)] font-semibold tracking-[0.04em] text-[var(--ink)]">
-      专题书架
-    </h1>
-    <p class="mt-2.5 max-w-2xl text-[15px] text-[var(--ink-2)]">
-      按推荐学习顺序归组的专题清单，点开即可观看视频并复现配套命令与配置清单。
-    </p>
+  <section class="pt-12 pb-6 sm:pt-16">
+    <nav
+      aria-label="面包屑导航"
+      class="mb-5 flex items-center gap-2 text-xs text-[var(--ink-3)]"
+    >
+      <a href="/" class="transition-colors hover:text-[var(--ink)]">首页</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-[var(--hat)]">专题</span>
+    </nav>
 
-    <div class="mt-7 flex flex-wrap gap-2.5">
-      {
-        SERIES_LIST.map((name) => {
-          const meta = SERIES_META[name];
-          const count = getSeriesEpisodes(videos, name).length;
-          return (
-            <a
-              href={`#${meta.slug}`}
-              class="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--card)] px-4 py-1.5 text-[13px] text-[var(--ink)] transition-colors hover:border-[var(--wheat)] hover:text-[var(--hat)]"
-            >
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full font-display text-[11px] font-semibold text-[#F5F1E7]"
-                style={`background-color: ${meta.spineColor};`}
+    <span class="eyebrow">专题 · 四个方向</span>
+    <h1 class="mt-3 font-display text-[clamp(2.1rem,4.6vw,3.8rem)] font-semibold leading-[1.15] tracking-[0.06em] text-[var(--ink)]">
+      挑一本　开始探索
+    </h1>
+    <p class="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--ink-2)]">
+      四个方向，像书架上的四本书。点击任意一本书即可抽出，并在下方抽屉中切换对应专题的期数清单。
+    </p>
+  </section>
+
+  <!-- 1:1 3D Hardcover Bookshelf -->
+  <section aria-label="专题 3D 书架" class="pb-10">
+    <TopicBookshelf
+      counts={seriesCountsObj}
+      mode="drawer"
+      initialSlug={defaultSlug}
+    />
+  </section>
+
+  <!-- Interactive Topic Episode Drawer -->
+  <section
+    data-topic-drawer
+    aria-label="专题期数抽屉"
+    class="mt-4 rounded-3xl border border-[var(--edge)] bg-[var(--card)] p-6 shadow-card sm:p-8 lg:p-10"
+  >
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="快捷切换专题">
+        {
+          SERIES_LIST.map((name) => {
+            const meta = SERIES_META[name];
+            const count = seriesCountsObj[name] ?? 0;
+            return (
+              <button
+                type="button"
+                role="tab"
+                data-drawer-pill={meta.slug}
+                aria-selected={meta.slug === defaultSlug}
+                class:list={[
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  meta.slug === defaultSlug
+                    ? "border-[var(--wheat)] bg-[var(--paper-2)] text-[var(--ink)]"
+                    : "border-[var(--line)] bg-[var(--paper)]/70 text-[var(--ink-2)] hover:border-[var(--edge)] hover:text-[var(--ink)]",
+                ]}
               >
-                {meta.char}
-              </span>
-              <span>{name}</span>
-              <span class="font-mono text-xs text-[var(--ink-3)]">{count}</span>
-            </a>
+                <span
+                  class="inline-flex h-4 w-4 items-center justify-center rounded-full font-display text-[10px] font-semibold text-[#F5F1E7]"
+                  style={`background-color: ${meta.spineColor};`}
+                >
+                  {meta.char}
+                </span>
+                <span>{name}</span>
+                <span class="font-mono text-[10px] text-[var(--ink-3)]">{count}</span>
+              </button>
+            );
+          })
+        }
+      </div>
+      <button
+        type="button"
+        data-toggle-all-topics
+        class="cursor-pointer rounded-full border border-[var(--edge)] bg-[var(--paper)] px-3.5 py-1 text-xs font-medium text-[var(--ink-2)] transition-colors hover:border-[var(--wheat)] hover:text-[var(--ink)]"
+      >
+        展开全部专题
+      </button>
+    </div>
+
+    <div data-drawer-panels class="divide-y divide-[var(--line)]">
+      {
+        SERIES_LIST.map((name, seriesIdx) => {
+          const meta = SERIES_META[name];
+          const episodes = getSeriesEpisodes(videos, name);
+          const isInitial = meta.slug === defaultSlug;
+
+          return (
+            <div
+              id={meta.slug}
+              data-topic-panel={meta.slug}
+              class:list={[
+                "topic-drawer-panel scroll-mt-24 py-6 first:pt-2 last:pb-2",
+                !isInitial && "hidden",
+              ]}
+            >
+              <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div class="flex items-start gap-4">
+                  <span
+                    class="flex h-14 w-12 shrink-0 items-center justify-center rounded-lg font-display text-2xl font-semibold text-[#EBC98C] shadow-card"
+                    style={`background: linear-gradient(155deg, ${meta.spineColor}, color-mix(in srgb, ${meta.spineColor} 78%, #10171A));`}
+                    aria-hidden="true"
+                  >
+                    {meta.char}
+                  </span>
+                  <div>
+                    <span class="font-mono text-[11px] tracking-[0.18em] text-[var(--hat)]">
+                      TOPIC {String(seriesIdx + 1).padStart(2, "0")}
+                    </span>
+                    <h2 class="mt-0.5 font-display text-2xl font-semibold tracking-[0.03em] text-[var(--ink)]">
+                      {name}
+                    </h2>
+                    <p class="mt-1 text-[13.5px] text-[var(--ink-2)]">
+                      {meta.description}
+                    </p>
+                  </div>
+                </div>
+
+                {episodes.length > 0 && (
+                  <a
+                    href={`/articles/?series=${encodeURIComponent(name)}`}
+                    class="shrink-0 font-mono text-xs text-[var(--hat)] hover:text-[var(--gold)] hover:underline underline-offset-4"
+                  >
+                    共 {episodes.length} 期 · 归档筛选 ↗
+                  </a>
+                )}
+              </div>
+
+              {episodes.length > 0 ? (
+                <ol class="idx-list">
+                  {episodes.map((ep, idx) => {
+                    const thumb = getVideoThumbnail(ep);
+                    const fb = ep.data.youtubeId
+                      ? getYouTubeFallbackThumb(ep.data.youtubeId)
+                      : "";
+                    return (
+                      <li class="idx-row">
+                        <a
+                          href={`/videos/${ep.id}/`}
+                          class="group flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:gap-6"
+                        >
+                          <span class="hidden w-8 shrink-0 text-center font-mono text-sm font-medium text-[var(--ink-3)] tabular-nums sm:block">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+
+                          <div class="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] sm:w-48">
+                            {thumb ? (
+                              <img
+                                src={thumb}
+                                alt={ep.data.title}
+                                loading="lazy"
+                                data-fallback-src={fb || undefined}
+                                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                              />
+                            ) : (
+                              <div class="bg-eng-grid flex h-full w-full items-center justify-center p-2 text-xs text-[var(--ink-3)]">
+                                {name}
+                              </div>
+                            )}
+                            {ep.data.duration && (
+                              <span class="absolute right-2 bottom-2 rounded bg-[#10171A]/80 px-1.5 py-0.5 font-mono text-[10px] text-[#F5F1E7] tabular-nums">
+                                {ep.data.duration}
+                              </span>
+                            )}
+                          </div>
+
+                          <div class="min-w-0 flex-1">
+                            <h3 class="idx-row-title font-display text-[16.5px] font-semibold leading-snug text-[var(--ink)]">
+                              {ep.data.title}
+                            </h3>
+                            <p class="mt-1.5 line-clamp-2 text-[13px] text-[var(--ink-2)]">
+                              {ep.data.description}
+                            </p>
+                            <p class="mt-2 font-mono text-[11px] text-[var(--ink-3)] tabular-nums">
+                              {formatDate(ep.data.date)}
+                            </p>
+                          </div>
+
+                          <span class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--paper)] text-xs text-[var(--ink-2)] transition-colors group-hover:border-[var(--wheat)] group-hover:text-[var(--hat)] sm:inline-flex">
+                            →
+                          </span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <div class="rounded-2xl border border-dashed border-[var(--edge)] bg-[var(--paper)]/60 px-6 py-10 text-center text-sm text-[var(--ink-2)]">
+                  本专题内容筹备中，敬请期待后续更新。
+                </div>
+              )}
+            </div>
           );
         })
       }
     </div>
   </section>
-
-  <div class="divide-y divide-[var(--line)]">
-    {
-      SERIES_LIST.map((name, seriesIdx) => {
-        const meta = SERIES_META[name];
-        const episodes = getSeriesEpisodes(videos, name);
-        return (
-          <section
-            id={meta.slug}
-            class="scroll-mt-24 py-12"
-            aria-labelledby={`heading-${meta.slug}`}
-          >
-            <div class="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div class="flex items-start gap-4">
-                <span
-                  class="flex h-14 w-12 shrink-0 items-center justify-center rounded-lg font-display text-2xl font-semibold text-[#EBC98C] shadow-card"
-                  style={`background: linear-gradient(155deg, ${meta.spineColor}, color-mix(in srgb, ${meta.spineColor} 78%, #10171A));`}
-                  aria-hidden="true"
-                >
-                  {meta.char}
-                </span>
-                <div>
-                  <span class="font-mono text-[11px] tracking-[0.18em] text-[var(--hat)]">
-                    TOPIC 0{seriesIdx + 1}
-                  </span>
-                  <h2
-                    id={`heading-${meta.slug}`}
-                    class="mt-0.5 font-display text-2xl font-semibold tracking-[0.03em] text-[var(--ink)]"
-                  >
-                    {name}
-                  </h2>
-                  <p class="mt-1 text-[13.5px] text-[var(--ink-2)]">{meta.description}</p>
-                </div>
-              </div>
-
-              {episodes.length > 0 && (
-                <a
-                  href={`/articles/?series=${encodeURIComponent(name)}`}
-                  class="shrink-0 font-mono text-xs text-[var(--hat)] hover:text-[var(--gold)] hover:underline underline-offset-4"
-                >
-                  共 {episodes.length} 期 · 归档筛选 ↗
-                </a>
-              )}
-            </div>
-
-            {episodes.length > 0 ? (
-              <ol class="idx-list">
-                {episodes.map((ep, idx) => {
-                  const thumb = getVideoThumbnail(ep);
-                  const fb = ep.data.youtubeId
-                    ? getYouTubeFallbackThumb(ep.data.youtubeId)
-                    : "";
-                  return (
-                    <li class="idx-row">
-                      <a
-                        href={`/videos/${ep.id}/`}
-                        class="group flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:gap-6"
-                      >
-                        <span class="hidden w-8 shrink-0 text-center font-mono text-sm font-medium text-[var(--ink-3)] tabular-nums sm:block">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-
-                        <div class="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-[var(--edge)] bg-[var(--paper-2)] sm:w-48">
-                          {thumb ? (
-                            <img
-                              src={thumb}
-                              alt={ep.data.title}
-                              loading="lazy"
-                              data-fallback-src={fb || undefined}
-                              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                            />
-                          ) : (
-                            <div class="bg-eng-grid flex h-full w-full items-center justify-center p-2 text-xs text-[var(--ink-3)]">
-                              {name}
-                            </div>
-                          )}
-                          {ep.data.duration && (
-                            <span class="absolute right-2 bottom-2 rounded bg-[#10171A]/80 px-1.5 py-0.5 font-mono text-[10px] text-[#F5F1E7] tabular-nums">
-                              {ep.data.duration}
-                            </span>
-                          )}
-                        </div>
-
-                        <div class="min-w-0 flex-1">
-                          <h3 class="idx-row-title font-display text-[16.5px] font-semibold leading-snug text-[var(--ink)]">
-                            {ep.data.title}
-                          </h3>
-                          <p class="mt-1.5 line-clamp-2 text-[13px] text-[var(--ink-2)]">
-                            {ep.data.description}
-                          </p>
-                          <p class="mt-2 font-mono text-[11px] text-[var(--ink-3)] tabular-nums">
-                            {formatDate(ep.data.date)}
-                          </p>
-                        </div>
-
-                        <span class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--edge)] bg-[var(--card)] text-xs text-[var(--ink-2)] transition-colors group-hover:border-[var(--wheat)] group-hover:text-[var(--hat)] sm:inline-flex">
-                          →
-                        </span>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <div class="rounded-2xl border border-dashed border-[var(--edge)] bg-[var(--card)]/50 px-6 py-10 text-center text-sm text-[var(--ink-2)]">
-                本专题内容筹备中，敬请期待后续更新。
-              </div>
-            )}
-          </section>
-        );
-      })
-    }
-  </div>
 </BaseLayout>
 
 <script>
+  const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-topic-panel]"));
+  const pills = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-drawer-pill]"));
+  const toggleAllBtn = document.querySelector<HTMLButtonElement>("[data-toggle-all-topics]");
+  let showAll = false;
+  let activeSlug =
+    window.location.hash.replace(/^#/, "") ||
+    panels[0]?.dataset.topicPanel ||
+    "";
+
+  function renderDrawer() {
+    const valid = panels.some((p) => p.dataset.topicPanel === activeSlug);
+    if (!valid && panels[0]) activeSlug = panels[0].dataset.topicPanel || "";
+
+    pills.forEach((pill) => {
+      const selected = !showAll && pill.dataset.drawerPill === activeSlug;
+      pill.setAttribute("aria-selected", String(selected));
+      pill.classList.toggle("border-[var(--wheat)]", selected);
+      pill.classList.toggle("bg-[var(--paper-2)]", selected);
+      pill.classList.toggle("text-[var(--ink)]", selected);
+      pill.classList.toggle("border-[var(--line)]", !selected);
+      pill.classList.toggle("bg-[var(--paper)]/70", !selected);
+      pill.classList.toggle("text-[var(--ink-2)]", !selected);
+    });
+
+    panels.forEach((p) => {
+      const visible = showAll || p.dataset.topicPanel === activeSlug;
+      p.classList.toggle("hidden", !visible);
+      if (visible && !showAll) {
+        p.classList.remove("topic-drawer-panel");
+        void p.offsetWidth;
+        p.classList.add("topic-drawer-panel");
+      }
+    });
+
+    if (toggleAllBtn) {
+      toggleAllBtn.textContent = showAll ? "回到单本模式" : "展开全部专题";
+    }
+  }
+
+  pills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const slug = pill.dataset.drawerPill || "";
+      if (!slug) return;
+      activeSlug = slug;
+      showAll = false;
+      renderDrawer();
+      const url = new URL(window.location.href);
+      url.hash = slug;
+      window.history.replaceState({}, "", url.toString());
+      window.dispatchEvent(new CustomEvent("topic-drawer-select", { detail: { slug } }));
+    });
+  });
+
+  window.addEventListener("topic-drawer-change", (e) => {
+    const detail = (e as CustomEvent<{ slug: string }>).detail;
+    if (!detail?.slug) return;
+    activeSlug = detail.slug;
+    showAll = false;
+    renderDrawer();
+  });
+
+  toggleAllBtn?.addEventListener("click", () => {
+    showAll = !showAll;
+    renderDrawer();
+  });
+
+  renderDrawer();
+
+  // Image fallback
   document.querySelectorAll<HTMLImageElement>("img[data-fallback-src]").forEach((img) => {
     const swap = () => {
       const fb = img.dataset.fallbackSrc;

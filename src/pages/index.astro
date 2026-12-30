@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE, SERIES_LIST, SERIES_META } from "../config/site";
+import TopicBookshelf from "../components/TopicBookshelf.astro";
+import { SITE } from "../config/site";
 import { CURATED_RESOURCES, RESOURCE_CATEGORY_LABEL } from "../data/resources";
 import {
   formatDate,
@@ -25,9 +26,9 @@ const commandCount = CURATED_RESOURCES.filter((r) => r.category === "command").l
 const promptCount = CURATED_RESOURCES.filter((r) => r.category === "prompt").length;
 const otherCount = CURATED_RESOURCES.length - commandCount - promptCount;
 
-const seriesCounts = new Map<string, number>();
+const seriesCountsObj: Record<string, number> = {};
 for (const v of videos) {
-  seriesCounts.set(v.data.series, (seriesCounts.get(v.data.series) ?? 0) + 1);
+  seriesCountsObj[v.data.series] = (seriesCountsObj[v.data.series] ?? 0) + 1;
 }
 
 const channels = [
@@ -373,119 +374,19 @@ const channels = [
     </div>
   </section>
 
-  <!-- 5. 3D Topic Bookshelf -->
+  <!-- 5. 3D Hardcover Topic Bookshelf -->
   <section id="topics" class="py-16 sm:py-22">
-    <div class="mb-12">
+    <div class="mb-10">
       <span class="eyebrow">专题 · 四个方向</span>
       <h2 class="mt-3 font-display text-[clamp(1.85rem,3.6vw,3rem)] font-semibold tracking-[0.04em] text-[var(--ink)]">
         挑一本 开始探索
       </h2>
+      <p class="mt-2.5 text-[14.5px] text-[var(--ink-2)]">
+        四个方向，像书架上的四本书。悬停抽出一本预览，点击进入抽屉阅读。
+      </p>
     </div>
 
-    <!-- Desktop 3D Bookshelf -->
-    <div class="shelf3d-stage hidden md:block">
-      <div class="mx-auto flex max-w-[920px] items-end justify-center gap-9 px-6">
-        {
-          SERIES_LIST.map((name, idx) => {
-            const meta = SERIES_META[name];
-            const count = seriesCounts.get(name) ?? 0;
-            const heights = ["h-[340px]", "h-[318px]", "h-[332px]", "h-[304px]"];
-            return (
-              <a
-                href={`/playlists/#${meta.slug}`}
-                class:list={[
-                  "bk-3d group relative block w-[98px] shrink-0 focus:outline-none",
-                  heights[idx % heights.length],
-                ]}
-                aria-label={`${name}（${count > 0 ? `${count} 期` : "筹备中"}）`}
-              >
-                <!-- Spine -->
-                <div
-                  class="bk-3d-spine flex h-full w-full flex-col items-center justify-between px-2 py-6 text-[#F5F1E7]"
-                  style={`background: linear-gradient(160deg, ${meta.spineColor} 0%, color-mix(in srgb, ${meta.spineColor} 78%, #10171A) 100%);`}
-                >
-                  <div class="w-full space-y-1">
-                    <div class="h-[2px] w-full bg-[#D8B681]/80"></div>
-                    <div class="h-px w-full bg-[#D8B681]/40"></div>
-                  </div>
-
-                  <span class="font-display text-4xl font-semibold text-[#EBC98C] drop-shadow-xs">
-                    {meta.char}
-                  </span>
-
-                  <span
-                    class="font-display text-[15px] tracking-[0.22em] text-[#F5F1E7]/92"
-                    style="writing-mode: vertical-rl;"
-                  >
-                    {name}
-                  </span>
-
-                  <div class="space-y-1 text-center">
-                    <span class="block font-mono text-[11px] text-[#EBC98C]/85">
-                      0{idx + 1}
-                    </span>
-                    <div class="h-[2px] w-10 bg-[#D8B681]/65"></div>
-                  </div>
-                </div>
-
-                <!-- 3D Front Cover revealed on hover -->
-                <div
-                  class="bk-3d-cover absolute top-0 left-full flex h-full w-[220px] flex-col justify-between p-5 text-[#F5F1E7]"
-                  style={`background: linear-gradient(145deg, ${meta.spineColor} 0%, color-mix(in srgb, ${meta.spineColor} 72%, #0E1417) 100%);`}
-                >
-                  <span class="font-mono text-[10px] tracking-[0.2em] text-[#EBC98C]">
-                    TOPIC 0{idx + 1}
-                  </span>
-                  <div>
-                    <h3 class="font-display text-xl font-semibold text-[#F5F1E7]">
-                      {name}
-                    </h3>
-                    <p class="mt-2 line-clamp-4 text-xs leading-relaxed text-[#F5F1E7]/80">
-                      {meta.description}
-                    </p>
-                  </div>
-                  <div class="flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-[#EBC98C]">
-                    <span>{count > 0 ? `${count} 期内容` : "筹备中"}</span>
-                    <span>翻阅 →</span>
-                  </div>
-                </div>
-              </a>
-            );
-          })
-        }
-      </div>
-      <div class="shelf3d-plank mx-auto max-w-[1000px]"></div>
-    </div>
-
-    <!-- Mobile Responsive Grid -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:hidden">
-      {
-        SERIES_LIST.map((name, idx) => {
-          const meta = SERIES_META[name];
-          const count = seriesCounts.get(name) ?? 0;
-          return (
-            <a
-              href={`/playlists/#${meta.slug}`}
-              class="flex flex-col justify-between rounded-2xl p-5 text-[#F5F1E7] shadow-card transition-transform hover:-translate-y-0.5"
-              style={`background: linear-gradient(145deg, ${meta.spineColor} 0%, color-mix(in srgb, ${meta.spineColor} 78%, #10171A) 100%);`}
-            >
-              <div class="flex items-center justify-between">
-                <span class="font-mono text-[11px] text-[#EBC98C]">0{idx + 1}</span>
-                <span class="font-display text-2xl font-semibold text-[#EBC98C]">{meta.char}</span>
-              </div>
-              <h3 class="mt-5 font-display text-lg font-semibold">{name}</h3>
-              <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#F5F1E7]/80">
-                {meta.description}
-              </p>
-              <div class="mt-4 flex items-center justify-between border-t border-white/15 pt-3 text-xs text-[#EBC98C]">
-                <span>{count > 0 ? `${count} 期内容` : "筹备中"}</span>
-                <span>翻阅 →</span>
-              </div>
-            </a>
-          );
-        })
-      }
-    </div>
+    <TopicBookshelf counts={seriesCountsObj} mode="link" />
   </section>
 
   <!-- 6. Channels Grid -->
